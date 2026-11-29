@@ -15,14 +15,8 @@ TRAIN = "train"
 HOLDOUT = "holdout"
 
 
-def build_partition(rows: Iterable[dict], seed: int = SEED,
-                    target_fraction: float = TARGET_FRACTION) -> dict:
-    """Build the cluster -> train/holdout manifest from synthetic row dicts.
-
-    Each row needs sha256, cluster_id, hassan (bool), fixture (bool).
-    Non-Hassan rows force their whole cluster to train. Fixtures are
-    non-Hassan by definition and are never placed in the holdout.
-    """
+def collect_clusters(rows: Iterable[dict]) -> tuple[dict[str, dict], int]:
+    """Per-cluster row counts and the number of Hassan rows."""
     clusters: dict[str, dict] = {}
     for row in rows:
         cluster = str(row.get("cluster_id") or "")
@@ -39,12 +33,15 @@ def build_partition(rows: Iterable[dict], seed: int = SEED,
             entry["fixture_rows"] += 1
         if not bool(row.get("hassan")):
             entry["forced_train"] = True
-
     hassan_rows = sum(entry["hassan_rows"] for entry in clusters.values())
-    target_rows = round(hassan_rows * target_fraction)
+    return clusters, hassan_rows
+
+
+def choose_assignment(clusters: dict[str, dict], target_rows: int,
+                      seed: int) -> dict[str, str]:
+    """Assign every cluster to train or holdout; forced clusters stay train."""
     assignment: dict[str, str] = {}
     train_rows = 0
-
     for cluster in sorted(clusters):
         if clusters[cluster]["forced_train"]:
             assignment[cluster] = TRAIN
@@ -64,7 +61,13 @@ def build_partition(rows: Iterable[dict], seed: int = SEED,
     for cluster in clusters:
         if cluster not in assignment:
             assignment[cluster] = TRAIN
+    return assignment
 
+
+def partition_summary(clusters: dict[str, dict], assignment: dict[str, str],
+                      seed: int, target_fraction: float, target_rows: int,
+                      hassan_rows: int) -> dict:
+    """Counts and the final manifest for one assignment."""
     for cluster, entry in clusters.items():
         entry["partition"] = assignment[cluster]
         entry["forced_train"] = bool(entry["forced_train"])
@@ -102,6 +105,21 @@ def build_partition(rows: Iterable[dict], seed: int = SEED,
         },
         "overlap": overlap,
     }
+
+
+def build_partition(rows: Iterable[dict], seed: int = SEED,
+                    target_fraction: float = TARGET_FRACTION) -> dict:
+    """Build the cluster -> train/holdout manifest from synthetic row dicts.
+
+    Each row needs sha256, cluster_id, hassan (bool), fixture (bool).
+    Non-Hassan rows force their whole cluster to train. Fixtures are
+    non-Hassan by definition and are never placed in the holdout.
+    """
+    clusters, hassan_rows = collect_clusters(rows)
+    target_rows = round(hassan_rows * target_fraction)
+    assignment = choose_assignment(clusters, target_rows, seed)
+    return partition_summary(clusters, assignment, seed, target_fraction,
+                             target_rows, hassan_rows)
 
 
 def assign_clusters(rows: Iterable[dict], seed: int = SEED,

@@ -13,16 +13,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-import joblib
 import numpy as np
 from scipy.sparse import csr_matrix
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools.Models import predict  # noqa: E402
+from Tools.Models import predict
 
 DATA = ROOT / "Data"
 SAMPLES = ROOT / "Samples"
@@ -129,7 +125,8 @@ def select_30(rows: list[dict]) -> list[dict]:
 def run_cli(path: Path) -> tuple[dict | None, str | None, int]:
     command = [sys.executable, str(ROOT / "Tools" / "Models" / "predict.py"),
                "--file", str(path), "--json"]
-    proc = subprocess.run(command, text=True, capture_output=True)
+    proc = subprocess.run(command, text=True, capture_output=True,
+                          check=False)
     if proc.returncode not in (0, 1, 2):
         return None, f"unexpected exit {proc.returncode}", proc.returncode
     try:
@@ -142,12 +139,10 @@ def run_cli(path: Path) -> tuple[dict | None, str | None, int]:
 def main() -> int:
     rows = db_rows()
     selected = select_30(rows)
-    artifact = joblib.load(DATA / "Models" / "capability.joblib")
-    family = joblib.load(DATA / "Models" / "family_asyncrat_xworm.joblib")
+    artifact = predict.load_artifact(DATA / "Models" / "capability.json")
     feature_info = json.loads((DATA / "Features" / "feature_names.json").read_text())
     names = feature_info["feature_names"][:feature_info["vocab_size"]]
     index = {name: position for position, name in enumerate(names)}
-    references = predict.load_family_references()
     results = []
     summary = {"samples": 0, "matches": 0, "mismatches": 0,
                "abstentions": 0, "raw_parse_checked": 0,

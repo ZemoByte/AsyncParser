@@ -13,18 +13,14 @@ import argparse
 import json
 import os
 import sqlite3
-import sys
 from collections import Counter
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+import tlsh
 
-import tlsh  # noqa: E402
-
-from Tools._label_common import load_final_label  # noqa: E402
+from Tools._label_common import load_final_label
 
 DEFAULT_DATA = ROOT / "Data"
 DEFAULT_SAMPLES = ROOT / "Samples"

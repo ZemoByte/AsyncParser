@@ -38,8 +38,6 @@ FAMILY_MAP = {
     "": "",
 }
 
-# Families that a voter may name.  OtherMalware and Benign are not family
-# verdicts; benign rows are passed through by the aggregator.
 FAMILY_VERDICTS = frozenset({
     "AsyncRAT", "DcRat", "NjRAT", "Remcos",
     "QuasarRAT", "VenomRAT", "XWorm", "XenoRat",

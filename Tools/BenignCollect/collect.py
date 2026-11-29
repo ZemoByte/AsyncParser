@@ -7,28 +7,24 @@ Samples/Benign/ and Data/BenignSources.csv.
 """
 
 from __future__ import annotations
+from Tools._common import utc_now
 
 import argparse
 import csv
 import hashlib
 import json
 import os
-import sys
 import urllib.error
 import urllib.request
 import zipfile
 from collections import Counter
-from datetime import datetime, timezone
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from Tools._pe import is_dotnet_bytes
 
-from Tools._pe import is_dotnet_bytes  # noqa: E402
-
-DEFAULT_STAGING = Path("/tmp/opencode/benign_staging")
+DEFAULT_STAGING = ROOT / "Data" / "_staging"
 DEFAULT_SAMPLES = ROOT / "Samples"
 DEFAULT_CSV = ROOT / "Data" / "BenignSources.csv"
 DOTNET_SDK_URL = "https://aka.ms/dotnet/8.0/dotnet-sdk-win-x64.zip"
@@ -72,8 +68,6 @@ CSV_COLUMNS = ("sha256", "source", "origin", "ext", "url", "license",
                "size", "collected_at", "status")
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
 def sha256_bytes(data: bytes) -> str:

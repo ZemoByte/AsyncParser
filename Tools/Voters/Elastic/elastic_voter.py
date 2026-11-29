@@ -8,19 +8,15 @@ Elastic License 2.0: local use only; do not redistribute as a hosted service.
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 import yara
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._carver_common import iter_samples, sha256_file  # noqa: E402
+from Tools._carver_common import iter_samples, sha256_file
 from Tools._voter_common import (
-    evidence_current,  # noqa: E402
+    evidence_current,
     match_summary,
     rules_digest,
     summarize_hits,

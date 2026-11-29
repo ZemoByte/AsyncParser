@@ -6,34 +6,25 @@ origin is not fixture. No sample is executed.
 """
 
 from __future__ import annotations
+from Tools._common import write_json
 
 import argparse
 import csv
 import json
-import os
 import sqlite3
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import load_final_label  # noqa: E402
+from Tools._label_common import load_final_label
 
 DEFAULT_DATA = ROOT / "Data"
 DEFAULT_OUT = ROOT / "Data" / "Splits"
 SEED = 42
 
 
-def write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
 
 
 def benign_dates(path: Path) -> dict[str, str]:
@@ -258,7 +249,7 @@ def split_stats(rows: list[dict], assignment: dict[str, str],
             "largest_positive_share": largest_positive_share,
             "degenerate": degenerate,
         }
-    for sample_class, total in class_cluster_totals.items():
+    for _sample_class, total in class_cluster_totals.items():
         if total < 10:
             for item in stats.values():
                 item["degenerate"] = True

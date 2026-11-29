@@ -7,17 +7,16 @@ Data/Labels/. It never writes to the ledger.
 """
 
 from __future__ import annotations
+from Tools._common import write_json, utc_now
 
 import argparse
 import csv
 from collections import Counter
 import hashlib
 import json
-import os
 import sqlite3
 import subprocess
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 try:
@@ -49,14 +48,12 @@ def detect_obfuscator(path: Path) -> str | None:
                     target = getattr(typed, "row", None)
                     if target is None:
                         continue
-                    # MemberRefRow: navigate Class.row -> TypeRef/TypeDef
                     if type(target).__name__ == "MemberRefRow":
                         cls = getattr(target, "Class", None)
                         cls_row = getattr(cls, "row", None) if cls is not None else None
                         if cls_row is not None:
                             names.add(str(getattr(cls_row, "TypeName", "") or ""))
                     else:
-                        # TypeRefRow or TypeDefRow
                         names.add(str(getattr(target, "TypeName", "") or ""))
                     names.add(str(getattr(target, "Name", "") or ""))
     if "ConfusedByAttribute" in names:
@@ -70,20 +67,16 @@ ROOT = SCRIPT_DIR.parent.parent
 DEFAULT_DB = ROOT / "Tools" / "MBDownloader" / "samples.db"
 DEFAULT_SAMPLES = ROOT / "Samples"
 DEFAULT_OUT = ROOT / "Data"
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-from Tools._label_common import canonical_family  # noqa: E402
-from Tools._versions import LABEL_SCHEMA_VERSION  # noqa: E402
-from Tools.Pipeline.reuse import (  # noqa: E402
+from Tools._label_common import canonical_family
+from Tools._versions import LABEL_SCHEMA_VERSION
+from Tools.Pipeline.reuse import (
     can_reuse, output_version, schema_shift_message,
 )
-from Tools._pe import is_dotnet  # noqa: E402
+from Tools._pe import is_dotnet
 
 EVIDENCE_RAW_LIMIT = 1000
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
 def parser_version() -> str:
@@ -172,41 +165,6 @@ def run_parser(paths: list[Path]) -> dict[str, dict]:
     return reports
 
 
-def map_config(raw) -> dict | None:
-    if isinstance(raw, str):
-        if raw.startswith("Exception encountered"):
-            return {"parse_error": raw}
-        return None
-    if not isinstance(raw, dict) or not raw:
-        return None
-    lookup = {str(key).lower(): value for key, value in raw.items()}
-    wanted = ("hosts", "ports", "mutex", "key", "salt")
-    result = {name: lookup[name] for name in wanted if name in lookup}
-    return result or None
-
-
-def label_status(is_net: bool, family: str) -> tuple[str, str]:
-    if not is_net:
-        return "rejected_non_dotnet", ""
-    normalized = (family or "").strip().lower()
-    if normalized == "asyncrat":
-        return "verified", ""
-    if normalized and normalized != "no match":
-        return "review", family.strip()
-    return "unverified", ""
-
-
-def obfuscation_level(is_net: bool, report: dict | None, path: Path) -> str:
-    if report is None or isinstance(report.get("config"), str):
-        return "unknown"
-    if not is_net:
-        return "unknown"
-    fingerprint = detect_obfuscator(path)
-    if fingerprint is not None:
-        return f"obfuscated:{fingerprint}"
-    return "unknown"
-
-
 def build_sample_index(samples_root: Path) -> dict[str, Path]:
     index = {}
     for class_dir in (samples_root / "AsyncRAT", samples_root / "OtherMalwares",
@@ -223,11 +181,6 @@ def find_sample_path(index: dict[str, Path], sha256: str) -> Path | None:
     return index.get(sha256.lower())
 
 
-def write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
 
 
 def write_evidence(out_root: Path, sha256: str, source_version: str, verdict: str,
