@@ -20,6 +20,8 @@ def can_reuse(payload: dict | None, sha256: str, version: int) -> tuple[bool, st
         return False, "missing output"
     if str(payload.get("sha256") or "") != sha256:
         return False, "sha mismatch"
+    if payload.get("status") == "error":
+        return False, "previous parse error"
     current = output_version(payload)
     if current is None:
         return False, "no producer_version (legacy)"

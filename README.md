@@ -27,14 +27,29 @@ claim.
 
 ## Installation
 
-Python 3.10+ is required. From the repository root:
+Python 3.12+ is required. From the repository root:
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install -e .
+python -m pip install -e .
 ```
 
+Optional reporting figures:
+
+```bash
+python -m pip install -e ".[reports]"
+```
+
+Optional `uv` route:
+
+```bash
+uv venv --python 3.12 .venv
+uv sync --locked
+```
+
+`python-tlsh==4.5.0` is source-only and requires a C++ compiler plus Python
+development headers. No prebuilt wheel or pure-Python replacement is added.
 The project is CPU-only; no GPU is required.
 
 ## Command-line interface
@@ -72,10 +87,11 @@ AsyncRAT-vs-XWorm diagnostic only.
 
 ## Data and model availability
 
-No malware samples are included. Native model manifests and text files under
-`Data/Models/` are tracked so the static CLI can run. Corpus databases,
-derived feature matrices, split files, cluster files and evidence directories
-are local research artifacts and are not part of the public tree.
+No malware samples or download ledger are included. Native model manifests and
+text files are packaged with the project so the static CLI can run. The
+training corpus, derived feature matrices, split files, cluster files and
+evidence directories are local research artifacts and are not distributed;
+model provenance is partial and legacy, not fully reproducible.
 
 ## Reproduce the public CLI
 
@@ -83,6 +99,7 @@ are local research artifacts and are not part of the public tree.
 python3 -m pip install -e .
 asyncparser-detect --help
 python3 -m compileall Tools
+python tests/test_cli_smoke.py
 asyncparser-detect --file /path/to/a/local/file.exe
 ```
 

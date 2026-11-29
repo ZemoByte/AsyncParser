@@ -19,6 +19,7 @@ import json
 import os
 import sqlite3
 import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -31,6 +32,7 @@ from Tools._versions import (
     STRUCTURE_SCHEMA_VERSION,
 )
 from Tools.Pipeline import state
+from Tools._rules import RULE_DIRS, require_rule_files
 
 DATA = ROOT / "Data"
 SAMPLES = ROOT / "Samples"
@@ -93,28 +95,51 @@ VOTER_FILES = {
     "yaraify": ROOT / "Tools" / "Voters" / "YARAify" / "yaraify_voter.py",
     "detect_it_easy": ROOT / "Tools" / "Voters" / "DIE" / "die_voter.py",
 }
-RULES = {
-    "own_yara": [ROOT / "Tools" / "Voters" / "OwnYara" / "asyncrat_own.yar"],
-    "elastic": [ROOT / "Tools" / "Voters" / "Elastic" / "rules"],
-    "malpedia": [ROOT / "Tools" / "Voters" / "Malpedia" / "rules"],
+RULE_KINDS = ("own_yara", "elastic", "malpedia")
+VOTER_MODULES = {
+    "own_yara": "Tools.Voters.OwnYara.own_yara",
+    "elastic": "Tools.Voters.Elastic.elastic_voter",
+    "malpedia": "Tools.Voters.Malpedia.malpedia_voter",
+    "malwarebazaar": "Tools.Voters.MalwareBazaar.mb_voter",
+    "yaraify": "Tools.Voters.YARAify.yaraify_voter",
+    "detect_it_easy": "Tools.Voters.DIE.die_voter",
+}
+STAGE_MODULES = {
+    "labeler": "Tools.Labeling.labeler",
+    "structure": "Tools.Structure.structure",
+    "aggregator": "Tools.Aggregator.aggregator",
+    "audit": "Tools.Audit.reference_only",
+    "clusterer": "Tools.Clustering.clusterer",
+    "importer": "Tools.Importer.importer",
+    "split": "Tools.Splits.split",
+    "matrix": "Tools.Features.build_matrix",
+    "baseline": "Tools.Models.baseline",
+    "report": "Tools.Report.dataset_report",
+}
+CARVER_MODULES = {
+    "TypeRef": "Tools.TypeRef.type_ref",
+    "MemberRef": "Tools.MemberRef.member_ref",
+    "AssemblyRef": "Tools.AssemblyRef.assembly_ref",
+    "ImplMap": "Tools.ImplMap.impl_map",
+    "ImportTable": "Tools.ImportTable.import_table",
 }
 
 
 def _rules_files(kind: str) -> list[Path]:
-    files = []
-    for path in RULES.get(kind, []):
-        if path.is_dir():
-            files.extend(item for item in path.rglob("*") if item.is_file())
-        elif path.is_file():
-            files.append(path)
-    return files
+    if kind not in RULE_KINDS:
+        return []
+    return require_rule_files(kind)
 
 
 def _voter_stage(kind: str) -> dict:
     marker = f".{kind}.done" if kind != "detect_it_easy" else ".detect_it_easy.done"
-    command = ["python3", str(VOTER_FILES[kind])]
-    if kind in ("own_yara", "elastic", "malpedia"):
-        command.append("--reuse")
+    command = [sys.executable, "-m", VOTER_MODULES[kind]]
+    if kind in RULE_KINDS:
+        command += ["--reuse"]
+        if kind == "own_yara":
+            command += ["--rules", str(require_rule_files(kind)[0])]
+        else:
+            command += ["--rules-dir", str(RULE_DIRS[kind])]
     if kind == "yaraify":
         command += ["--delay", "1.0", "--reuse", "--skip-trivial"]
     if kind == "detect_it_easy":
@@ -129,7 +154,7 @@ def _voter_stage(kind: str) -> dict:
 def stages() -> list[dict]:
     result = [{
         "name": "labeler", "wave": 1,
-        "cmd": ["python3", str(ROOT / "Tools" / "Labeling" / "labeler.py"),
+        "cmd": [sys.executable, "-m", STAGE_MODULES["labeler"],
                 "--reuse"],
         "outputs": [DATA / "Labels" / ".labeler.done"],
         "versions": [LABEL_SCHEMA_VERSION], "inputs": ["samples", "sources"],
@@ -138,7 +163,7 @@ def stages() -> list[dict]:
     for kind in CARVERS:
         result.append({
             "name": f"carver_{kind.lower()}", "wave": 1,
-            "cmd": ["python3", str(ROOT / "Tools" / kind / f"{_snake(kind)}.py"),
+            "cmd": [sys.executable, "-m", CARVER_MODULES[kind],
                     "--reuse"],
             "outputs": [DATA / cls / kind / ".done"
                         for cls in ("AsyncRAT", "OtherMalwares", "Benign")],
@@ -148,7 +173,7 @@ def stages() -> list[dict]:
         })
     result.append({
         "name": "structure", "wave": 1,
-        "cmd": ["python3", str(ROOT / "Tools" / "Structure" / "structure.py"),
+        "cmd": [sys.executable, "-m", STAGE_MODULES["structure"],
                 "--reuse"],
         "outputs": [DATA / "Structure" / ".done"],
         "versions": [STRUCTURE_SCHEMA_VERSION], "inputs": ["samples"],
@@ -157,22 +182,22 @@ def stages() -> list[dict]:
     result.extend(_voter_stage(kind) for kind in VOTERS)
     result += [
         {"name": "aggregator", "wave": 3,
-         "cmd": ["python3", str(ROOT / "Tools" / "Aggregator" / "aggregator.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["aggregator"]],
          "outputs": [DATA / "Aggregated" / ".aggregator.done"],
          "versions": [], "inputs": scheduled_inputs(VOTERS),
          "code": CODE["aggregator"], "upstream": ["labeler", *VOTERS]},
         {"name": "audit", "wave": 4,
-         "cmd": ["python3", str(ROOT / "Tools" / "Audit" / "reference_only.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["audit"]],
          "outputs": [DATA / "Audit" / "reference_only.json"],
          "versions": [], "inputs": [], "code": CODE["audit"],
          "upstream": ["aggregator"]},
         {"name": "clusterer", "wave": 5,
-         "cmd": ["python3", str(ROOT / "Tools" / "Clustering" / "clusterer.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["clusterer"]],
          "outputs": [DATA / "Clusters" / ".done"],
          "versions": [], "inputs": ["samples"], "code": CODE["clusterer"],
          "upstream": ["audit"]},
         {"name": "importer", "wave": 6,
-         "cmd": ["python3", str(ROOT / "Tools" / "Importer" / "importer.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["importer"]],
          "outputs": [DATA / "DataSet.db"],
          "versions": [], "inputs": [],
          "code": CODE["importer"], "always_run": True,
@@ -180,17 +205,17 @@ def stages() -> list[dict]:
                       "carver_assemblyref", "carver_implmap",
                       "carver_importtable", "structure", "aggregator"]},
         {"name": "split", "wave": 7,
-         "cmd": ["python3", str(ROOT / "Tools" / "Splits" / "split.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["split"]],
          "outputs": [DATA / "Splits" / ".done"],
          "versions": [SPLIT_SCHEMA_VERSION], "inputs": [],
          "code": CODE["split"], "upstream": ["importer"]},
         {"name": "importer2", "wave": 8,
-         "cmd": ["python3", str(ROOT / "Tools" / "Importer" / "importer.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["importer"]],
          "outputs": [DATA / "DataSet.db"],
          "versions": [], "inputs": [], "code": CODE["importer"],
          "always_run": True, "upstream": ["split"]},
         {"name": "matrix", "wave": 9,
-         "cmd": ["python3", str(ROOT / "Tools" / "Features" / "build_matrix.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["matrix"]],
          "outputs": [DATA / "Features" / "metadata.json"],
          "versions": [FEATURE_SCHEMA_VERSION], "inputs": [],
          "code": CODE["matrix"], "upstream": ["split", "structure",
@@ -199,12 +224,12 @@ def stages() -> list[dict]:
                                               "carver_implmap",
                                               "carver_importtable"]},
         {"name": "baseline", "wave": 10,
-         "cmd": ["python3", str(ROOT / "Tools" / "Models" / "baseline.py")],
+         "cmd": [sys.executable, "-m", STAGE_MODULES["baseline"]],
          "outputs": [DATA / "Features" / "baseline_results.json"],
          "versions": [], "inputs": [], "code": CODE["baseline"],
          "upstream": ["matrix"]},
         {"name": "report", "wave": 11,
-         "cmd": ["python3", str(ROOT / "Tools" / "Report" / "dataset_report.py"),
+         "cmd": [sys.executable, "-m", STAGE_MODULES["report"],
                  "--out", str(DATA / "Reports" / "dataset_report.md")],
          "outputs": [DATA / "Reports" / "dataset_report.md"],
          "versions": [], "inputs": [], "code": CODE["report"],
@@ -232,7 +257,7 @@ def build_fingerprints(all_stages: list[dict], args, samples_digest: str,
         for kind in stage["inputs"]:
             if kind == "samples":
                 continue
-            if kind in RULES:
+            if kind in RULE_KINDS:
                 inputs[f"rules:{kind}"] = state.digest_paths(_rules_files(kind))
             if kind == "malwarebazaar":
                 inputs["ledger"] = ledger_digest

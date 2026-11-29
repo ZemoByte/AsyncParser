@@ -19,6 +19,7 @@ from scipy.sparse import csr_matrix
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
 from Tools.Models import predict
+from Tools._common import write_json
 
 DATA = ROOT / "Data"
 SAMPLES = ROOT / "Samples"
@@ -221,7 +222,7 @@ def main() -> int:
     result = {"header": HEADER, "summary": summary, "rows": results,
               "note": "sha8 only; no C2 or config values; static parsing only"}
     out = DATA / "Audit" / "cli_parity.json"
-    out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    write_json(out, result)
     print(json.dumps(summary, indent=2))
     return 0
 

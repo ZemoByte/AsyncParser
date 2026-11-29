@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -57,10 +58,17 @@ def read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
-def resolve_auth_key(cli_key: str = "", env_path: Path | None = None) -> str:
-    key = str(cli_key or "").strip()
-    if key:
-        return key
+def resolve_auth_key(env_path: Path | None = None,
+                     key_file: Path | None = None,
+                     use_stdin: bool = False) -> str:
+    if use_stdin:
+        return sys.stdin.readline().strip()
+    if key_file is not None:
+        for raw in key_file.read_text(encoding="utf-8").splitlines():
+            value = raw.strip()
+            if value and not value.startswith("#"):
+                return value.strip('"').strip("'")
+        return ""
     key = os.environ.get("YARAIFY_AUTH_KEY", "").strip()
     if key:
         return key
@@ -239,7 +247,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="YARAify hash-lookup voter")
     parser.add_argument("--samples-root", type=Path, default=DEFAULT_SAMPLES)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--auth-key", default=os.environ.get("YARAIFY_AUTH_KEY", ""))
+    key_group = parser.add_mutually_exclusive_group()
+    key_group.add_argument("--auth-key-file", type=Path)
+    key_group.add_argument("--auth-key-stdin", action="store_true")
     parser.add_argument("--timeout", type=int, default=30)
     parser.add_argument("--delay", type=float, default=0.25)
     parser.add_argument("--reuse", action="store_true")
@@ -252,7 +262,8 @@ def main() -> int:
 
     samples_root = args.samples_root.resolve()
     out_root = args.out.resolve()
-    auth_key = resolve_auth_key(args.auth_key)
+    auth_key = resolve_auth_key(key_file=args.auth_key_file,
+                               use_stdin=args.auth_key_stdin)
     source_version = "yaraify@api_v1"
 
     hits = []

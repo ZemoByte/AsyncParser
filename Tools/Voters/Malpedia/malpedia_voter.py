@@ -16,6 +16,7 @@ import yara
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent.parent
 from Tools._carver_common import iter_samples, sha256_file
+from Tools._rules import RULE_DIRS
 from Tools._voter_common import (
     evidence_current,
     match_summary,
@@ -27,7 +28,7 @@ from Tools._voter_common import (
 
 DEFAULT_SAMPLES = ROOT / "Samples"
 DEFAULT_OUT = ROOT / "Data"
-DEFAULT_RULES = ROOT / "Reference" / "Malpedia" / "rules"
+DEFAULT_RULES = RULE_DIRS["malpedia"]
 SOURCE = "malpedia"
 GROUP = "yara:malpedia"
 

@@ -8,13 +8,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-import dnfile
 
 import json
 
 from Tools._versions import CARVER_SCHEMA_VERSION
 from Tools.Pipeline.reuse import can_reuse, output_version
-from Tools._carver_common import is_dotnet, iter_samples, sha256_file, write_json, write_marker
+from Tools._carver_common import (carve_result, is_dotnet, iter_samples,
+                                   parse_dnfile, sha256_file, write_json,
+                                   write_marker)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
@@ -23,24 +24,22 @@ DEFAULT_OUT = ROOT / "Data"
 KIND = "AssemblyRef"
 
 
-def carve(path: Path) -> list[str]:
-    if not is_dotnet(path):
-        return []
-    try:
-        pe = dnfile.dnPE(str(path))
-    except Exception as exc:
-        digest = sha256_file(path)
-        sys.stderr.write(f"WARNING: {KIND} parse failed for {path} "
-                         f"({digest}): {exc}\n")
-        return []
+def carve(path: Path, data: bytes | None = None) -> dict:
+    pe, error = parse_dnfile(path, data)
+    if error is not None:
+        if data is None:
+            digest = sha256_file(path)
+            sys.stderr.write(f"WARNING: {KIND} parse failed for {path} "
+                             f"({digest}): {error}\n")
+        return carve_result(error=error)
     if pe.net is None or pe.net.mdtables is None:
-        return []
+        return carve_result()
     values = set()
     for item in pe.net.mdtables.AssemblyRef or []:
         name = str(getattr(item, "Name", "") or "")
         if name:
             values.add(name)
-    return sorted(values)
+    return carve_result(values)
 
 
 def main() -> int:
@@ -72,14 +71,16 @@ def main() -> int:
                 continue
             if existing is not None:
                 old_versions.add(str(output_version(existing)))
-        values = carve(path)
-        if values or is_dotnet(path):
+        result = carve(path)
+        if not result["ok"] or result["values"] or is_dotnet(path):
             payload = {
                 "schema_version": 1,
                 "sha256": sha256,
                 "kind": KIND,
                 "producer": "assembly_ref",
-                "fields": {"values": values,
+                "status": "ok" if result["ok"] else "error",
+                "error": result["error"],
+                "fields": {"values": result["values"],
                            "producer_version": CARVER_SCHEMA_VERSION},
             }
             write_json(out_path, payload)

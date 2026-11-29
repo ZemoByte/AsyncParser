@@ -10,14 +10,13 @@ import argparse
 import json
 from pathlib import Path
 
-import dnfile
-import pefile
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
 from Tools._versions import STRUCTURE_SCHEMA_VERSION
 from Tools.Pipeline.reuse import can_reuse, output_version
-from Tools._carver_common import iter_samples, sha256_file, write_json, write_marker
+from Tools._carver_common import (iter_samples, parse_dnfile, parse_pefile,
+                                   sha256_file, write_json, write_marker)
 from Tools._pe import is_dotnet
 
 KIND = "Structure"
@@ -47,7 +46,7 @@ def _count_resources(node) -> int:
     return total
 
 
-def carve(path: Path) -> dict:
+def carve(path: Path, data: bytes | None = None) -> dict:
     fields = {
         "type_count": 0,
         "method_count": 0,
@@ -61,8 +60,10 @@ def carve(path: Path) -> dict:
         "entropy_max": 0.0,
         "entropy_mean": 0.0,
     }
-    try:
-        pe = dnfile.dnPE(str(path))
+    pe, error = parse_dnfile(path, data)
+    if error is not None:
+        fields["parse_error"] = error[:500]
+    else:
         metadata = getattr(getattr(pe, "net", None), "mdtables", None)
         if metadata is not None:
             fields["type_count"] = _table_len(metadata, "TypeDef")
@@ -70,24 +71,25 @@ def carve(path: Path) -> dict:
             fields["typeref_count"] = _table_len(metadata, "TypeRef")
             fields["memberref_count"] = _table_len(metadata, "MemberRef")
             fields["implmap_count"] = _table_len(metadata, "ImplMap")
-    except Exception as exc:
-        fields["parse_error"] = f"dnfile: {exc}"[:500]
 
-    try:
-        pe = pefile.PE(str(path), fast_load=True)
-        pe.parse_data_directories()
-        fields["section_count"] = len(pe.sections)
-        entropies = [section.get_entropy() for section in pe.sections]
-        if entropies:
-            fields["entropy_max"] = round(max(entropies), 6)
-            fields["entropy_mean"] = round(sum(entropies) / len(entropies), 6)
-        fields["importtable_count"] = sum(
-            len(entry.imports) for entry in getattr(pe, "DIRECTORY_ENTRY_IMPORT", [])
-        )
-        resource = getattr(pe, "DIRECTORY_ENTRY_RESOURCE", None)
-        fields["resource_count"] = _count_resources(resource) if resource else 0
-    except Exception as exc:
-        fields["pe_parse_error"] = f"pefile: {exc}"[:500]
+    native, error = parse_pefile(path, data)
+    if error is not None:
+        fields["pe_parse_error"] = error[:500]
+    else:
+        try:
+            fields["section_count"] = len(native.sections)
+            entropies = [section.get_entropy() for section in native.sections]
+            if entropies:
+                fields["entropy_max"] = round(max(entropies), 6)
+                fields["entropy_mean"] = round(sum(entropies) / len(entropies), 6)
+            fields["importtable_count"] = sum(
+                len(entry.imports)
+                for entry in getattr(native, "DIRECTORY_ENTRY_IMPORT", [])
+            )
+            resource = getattr(native, "DIRECTORY_ENTRY_RESOURCE", None)
+            fields["resource_count"] = _count_resources(resource) if resource else 0
+        finally:
+            native.close()
     return fields
 
 
@@ -104,8 +106,6 @@ def main() -> int:
     reused = 0
     old_versions = set()
     for _class_name, path in iter_samples(samples_root):
-        if not is_dotnet(path):
-            continue
         sha256 = sha256_file(path)
         out_path = out_root / KIND / f"{sha256}.json"
         if args.reuse and not args.refresh and out_path.is_file():
@@ -119,12 +119,18 @@ def main() -> int:
                 continue
             if existing is not None:
                 old_versions.add(str(output_version(existing)))
+        fields = carve(path)
+        error = fields.get("parse_error") or fields.get("pe_parse_error")
+        if not error and not is_dotnet(path):
+            continue
         payload = {
             "schema_version": 1,
             "sha256": sha256,
             "kind": KIND,
             "producer": "structure",
-            "fields": {**carve(path),
+            "status": "error" if error else "ok",
+            "error": error,
+            "fields": {**fields,
                        "producer_version": STRUCTURE_SCHEMA_VERSION},
         }
         write_json(out_path, payload)

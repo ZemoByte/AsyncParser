@@ -44,6 +44,9 @@ TAG_LIMIT = 500
 DAILY_CAP = 1200
 MAX_ERRORS = 10
 MAX_ATTEMPTS = 5
+MAX_RESPONSE_BYTES = 512 * 1024 * 1024
+MAX_SAMPLE_BYTES = 100 * 1024 * 1024
+MAX_EXPORT_BYTES = 2 * 1024 * 1024 * 1024
 
 TYPE_ALIASES = {"javascript": "js", "powershell": "ps1"}
 EXT_BY_TYPE = {
@@ -138,7 +141,10 @@ def with_watchdog(func, timeout: float):
 
 def read_response(request):
     with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise ApiError("API response exceeds byte cap")
+    return body
 
 
 def api_post(auth_key: str, fields: dict, binary: bool, state: dict):
@@ -580,7 +586,13 @@ def download_sample(auth_key: str, sha256: str, file_type: str, dest_dir: Path,
             inner_name = names[0]
             if Path(inner_name).stem != sha256:
                 raise ValueError(f"inner name {inner_name!r} does not match {sha256}")
-            payload = archive.read(inner_name)
+            info = archive.getinfo(inner_name)
+            if info.file_size > MAX_SAMPLE_BYTES:
+                raise ValueError("sample exceeds MAX_SAMPLE_BYTES")
+            with archive.open(inner_name) as handle:
+                payload = handle.read(MAX_SAMPLE_BYTES + 1)
+            if len(payload) > MAX_SAMPLE_BYTES:
+                raise ValueError("sample exceeds MAX_SAMPLE_BYTES")
 
         if hashlib.sha256(payload).hexdigest() != sha256:
             raise ValueError("SHA256 of extracted bytes does not match API hash")
@@ -657,10 +669,14 @@ def ensure_export_archive(path: Path, auth_key: str) -> Path:
     try:
         with urllib.request.urlopen(request, timeout=120) as response, \
                 open(part, "wb") as handle:
+            total = 0
             while True:
                 chunk = response.read(1 << 20)
                 if not chunk:
                     break
+                total += len(chunk)
+                if total > MAX_EXPORT_BYTES:
+                    raise ApiError("export download exceeds byte cap")
                 handle.write(chunk)
     except urllib.error.HTTPError as exc:
         if part.exists():
@@ -670,6 +686,10 @@ def ensure_export_archive(path: Path, auth_key: str) -> Path:
         if part.exists():
             part.unlink()
         raise ApiError(f"export download failed: {exc.__class__.__name__}") from None
+    except Exception:
+        if part.exists():
+            part.unlink()
+        raise
     if part.stat().st_size < EXPORT_MIN_BYTES:
         size = part.stat().st_size
         part.unlink()

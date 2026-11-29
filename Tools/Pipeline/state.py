@@ -47,8 +47,11 @@ def code_sha(paths: list[Path]) -> str:
     for path in sorted(paths):
         if not path.is_file():
             continue
-        parts.append({"path": str(path.relative_to(ROOT)),
-                      "sha": sha256_file(path)})
+        try:
+            label = str(path.relative_to(ROOT))
+        except ValueError:
+            label = f"external:{path.resolve()}"
+        parts.append({"path": label, "sha": sha256_file(path)})
     return sha256_bytes(json.dumps(parts, sort_keys=True).encode())
 
 

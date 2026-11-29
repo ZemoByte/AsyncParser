@@ -76,8 +76,7 @@ def partition_summary(clusters: dict[str, dict], assignment: dict[str, str],
                       if part == TRAIN and clusters[cluster]["hassan_rows"] > 0}
     holdout_clusters = {cluster for cluster, part in assignment.items()
                         if part == HOLDOUT}
-    overlap = sum(1 for cluster in assignment
-                  if cluster in train_clusters and cluster in holdout_clusters)
+    overlap = len(train_clusters & holdout_clusters)
     holdout_rows = sum(clusters[cluster]["hassan_rows"]
                        for cluster in holdout_clusters)
     return {
