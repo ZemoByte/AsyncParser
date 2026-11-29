@@ -74,6 +74,26 @@ non-.NET files, parse failures, fewer than 357 combined TypeRef+MemberRef
 entries, or when the frozen model does not predict RAT. Stage 2 is a narrow
 AsyncRAT-vs-XWorm diagnostic only.
 
+Example human output:
+
+```text
+NOT VALIDATED — dataset gate failed; research prototype; not a detector.
+
+AsyncParser - static diagnostic
+File        : sample.exe
+SHA-256     : da6546f251345864e2e70ae5a3f4c20ca7b095bd153e73880ddc06c156e628da
+
+STAGE 1 - RAT VS BENIGN
+Score       : ###########|######## 100.0%
+Threshold   : 0.559
+Decision    : RAT (diagnostic)
+
+Research prototype - no operational detection claim.
+```
+
+Set `NO_COLOR=1` to disable ANSI colour. Non-interactive output is plain
+text, and `TERM=dumb` also disables colour.
+
 ## Capabilities
 
 - External .NET metadata references: TypeRef, MemberRef, AssemblyRef,
