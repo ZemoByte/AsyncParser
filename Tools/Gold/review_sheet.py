@@ -17,7 +17,6 @@ from Tools._common import sha256_file
 
 import argparse
 import csv
-import hashlib
 import json
 import sqlite3
 import statistics
@@ -259,7 +258,7 @@ def write_md(path: Path, rows: list[dict], duplicates: list[dict]) -> None:
     lines = [
         "# Gold review sheet", "",
         f"- candidates: **{len(rows)}**; clusters: **{clusters}**",
-        f"- current statuses: " + ", ".join(
+        "- current statuses: " + ", ".join(
             f"`{key}` {value}" for key, value in sorted(statuses.items())),
         f"- .NET: {dotnet}/{len(rows)}; config present: "
         f"{sum(1 for row in rows if row['config_present'] == 'true')}/{len(rows)}",

@@ -8,6 +8,9 @@
 - Automated label-quality audit; gold handoff is ready.
 - Static single-EXE prototype and CLI parity check.
 - Portable training/inference bundle and CPU-only host notes.
+- Model packaging: native LightGBM text + JSON manifest,
+  `asyncparser-detect` console entry point and folder scan
+  (`--dir`). Prototype only.
 
 ## Open
 
@@ -16,8 +19,18 @@
   (57.8%); 24 verified rows short at that cluster size.
 - **Stage 2 decision:** only AsyncRAT vs XWorm is modeled; decide whether to
   collect independent family data or keep the diagnostic-only scope.
-- **Model packaging:** native LightGBM text artifact + manifest, console
-  entry point, optional folder scan; prototype only.
+
+## Process
+
+- Path B frozen-data D/F (D1-D8) and figure/table set; output
+  `Data/Features/diagnostics_v2.json` + `Docs/figures/pathb_*`.
+- E1–E4 reverse-engineering/similarity extension track; output
+  `Docs/RE_SIMILARITY.md` + `Docs/figures/re_e*.csv` (extension only,
+  never a frozen feature).
+- Current verification: **308 tests** (281 + 13 Path B + 14 E-track); `run.py --freeze` ok; the portable
+  bundle is pending a rebuild after the next commit.
+- One-time lint environment: `ruff`/`radon` ran from `/tmp/lintenv` and were
+  removed. No further network installs without explicit user approval.
 
 ## Not planned without explicit approval
 

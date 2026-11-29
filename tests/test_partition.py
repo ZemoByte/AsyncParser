@@ -63,5 +63,24 @@ class PartitionTests(unittest.TestCase):
         self.assertFalse(train & holdout)
 
 
+class PartitionHelperTests(unittest.TestCase):
+    def test_collect_clusters_rejects_rows_without_a_cluster(self):
+        with self.assertRaises(ValueError):
+            _partition.collect_clusters([{"sha256": "a", "hassan": True}])
+
+    def test_choose_assignment_keeps_forced_clusters_in_train(self):
+        clusters, hassan_rows = _partition.collect_clusters([
+            row("h1", "clean"), row("n1", "forced", hassan=False)])
+        assignment = _partition.choose_assignment(clusters, hassan_rows, 42)
+        self.assertEqual(assignment["forced"], "train")
+        self.assertEqual(assignment["clean"], "train")
+
+    def test_partition_summary_of_an_empty_manifest(self):
+        result = _partition.partition_summary({}, {}, 42, 0.7, 0, 0)
+        self.assertEqual(result["assignment"], {})
+        self.assertEqual(result["counts"]["holdout_fraction"], 0.0)
+        self.assertEqual(result["overlap"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

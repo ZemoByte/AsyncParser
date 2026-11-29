@@ -18,7 +18,6 @@ import urllib.error
 import urllib.request
 import zipfile
 from collections import Counter
-from datetime import datetime, timezone
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent

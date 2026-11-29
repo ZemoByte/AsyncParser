@@ -14,11 +14,9 @@ import csv
 from collections import Counter
 import hashlib
 import json
-import os
 import sqlite3
 import subprocess
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 try:

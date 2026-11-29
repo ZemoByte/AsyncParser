@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import io
 import sys
 import tempfile
@@ -130,6 +131,52 @@ class NetworkGuardTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertFalse(sentinel.exists())
             runner.assert_not_called()
+
+
+class PlanHelperTests(unittest.TestCase):
+    def _args(self, **overrides):
+        values = {"start": None, "end": None, "refresh_all": False,
+                  "refresh": []}
+        values.update(overrides)
+        return argparse.Namespace(**values)
+
+    def test_build_plan_forced_and_always_stages_run(self):
+        always = stage("aggregator", 1)
+        always["always_run"] = True
+        fake = [stage("labeler", 1), stage("baseline", 1), always]
+        with mock.patch.object(run.state, "stage_fresh",
+                               return_value=(True, "fresh")):
+            plan = run.build_plan(
+                fake, self._args(refresh=["baseline"]),
+                {entry["name"]: "fp" for entry in fake}, {})
+        self.assertEqual([entry["action"] for entry in plan],
+                         ["skip", "run", "run"])
+        self.assertEqual(plan[1]["reason"], "forced refresh")
+
+    def test_print_plan_reports_blocked_and_plan_only(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            run.print_plan([item("yaraify", "blocked")], 4, ["yaraify"])
+        text = output.getvalue()
+        self.assertIn("blocked=1", text)
+        self.assertIn("network stages blocked: yaraify", text)
+        self.assertIn("plan-only; pass --apply", text)
+
+    def test_run_wave_collects_each_stage_once(self):
+        group = [item("labeler"), item("baseline")]
+        with mock.patch.object(run, "_run_stage",
+                               side_effect=[1.0, 2.0]):
+            timings = run.run_wave(group, self._args(), {}, {}, 2)
+        self.assertEqual(sorted(timings),
+                         [("baseline", 2.0, "ok"), ("labeler", 1.0, "ok")])
+
+    def test_execute_plan_records_skips_without_saving(self):
+        fake = [stage("labeler", 2)]
+        plan = [item("labeler", "skip")]
+        with mock.patch.object(run.state, "save_state") as save:
+            timings = run.execute_plan(plan, fake, self._args(), {}, {}, 1, {})
+        self.assertEqual(timings, [("labeler", 0.0, "skipped")])
+        save.assert_not_called()
 
 
 if __name__ == "__main__":

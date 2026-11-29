@@ -19,19 +19,24 @@ Python 3.10+.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install -r Tools/requirements.txt
+python3 -m pip install -e .
 python3 tests/run_tests.py
 ```
+
+`Tools/requirements.txt` mirrors the `pyproject.toml` dependency list; either
+install command gives the same packages.
 
 The project is CPU-only; a GPU is not used.
 
 ## Detect one file (prototype)
 
 ```bash
-python3 Tools/Models/predict.py --file /path/to/file.exe
-python3 Tools/Models/predict.py --file /path/to/file.exe --json
-python3 Tools/Models/predict.py --dir /path/to/folder
+asyncparser-detect --file /path/to/file.exe
+asyncparser-detect --file /path/to/file.exe --json
+asyncparser-detect --dir /path/to/folder
 ```
+
+`python3 Tools/Models/predict.py` is the equivalent module invocation.
 
 The output begins with `NOT VALIDATED — dataset gate failed; research
 prototype; not a detector.` The model abstains for non-.NET/parse failures,

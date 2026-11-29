@@ -139,7 +139,7 @@ def run_cli(path: Path) -> tuple[dict | None, str | None, int]:
 def main() -> int:
     rows = db_rows()
     selected = select_30(rows)
-    artifact = joblib.load(DATA / "Models" / "capability.joblib")
+    artifact = predict.load_artifact(DATA / "Models" / "capability.json")
     feature_info = json.loads((DATA / "Features" / "feature_names.json").read_text())
     names = feature_info["feature_names"][:feature_info["vocab_size"]]
     index = {name: position for position, name in enumerate(names)}

@@ -10,7 +10,6 @@ from Tools._common import write_json
 
 import argparse
 import json
-import os
 from collections import Counter
 from pathlib import Path
 

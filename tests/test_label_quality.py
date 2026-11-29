@@ -8,7 +8,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 from Tools.Audit.label_quality import (
-    classify_conflict, classify_evidence, config_present,
+    classify_conflict, classify_evidence, config_present, summarize,
 )
 
 
@@ -53,6 +53,23 @@ class LabelQualityTests(unittest.TestCase):
         self.assertTrue(config_present('{"hosts": ["127.0.0.1"]}'))
         self.assertFalse(config_present('{"parse_error": "x"}'))
         self.assertFalse(config_present(''))
+
+
+class SummarizeTests(unittest.TestCase):
+    def test_no_family_counts_are_additive(self):
+        rows = [
+            ("s1", "verified", "AsyncRAT", "c1", "", "plain"),
+            ("s2", "verified", "XWorm", "c2", "", "plain"),
+            ("s3", "verified", "AsyncRAT", "c3", "", "plain"),
+        ]
+        evidence = [
+            ("s1", "elastic", "no_match", "g1", "family"),
+            ("s1", "own_yara", "AsyncRAT", "g2", "family"),
+        ]
+        summary = summarize(rows, evidence)["verified"]
+        self.assertEqual(summary["no_family_evidence"], 2)
+        self.assertEqual(summary["no_family"], 2)
+        self.assertIn("no_family_evidence", summary)
 
 
 if __name__ == "__main__":

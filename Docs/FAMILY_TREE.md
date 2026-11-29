@@ -87,7 +87,7 @@ Twelve families are available; twenty-three are recorded as
 `unavailable_mb` and are never downloaded or invented. Machine-readable:
 `Tools/MBDownloader/families.json`.
 
-## Measured queue (Phase 1.7)
+## Measured queue (early labeling pass)
 
 Export signature/filename history plus recent tag fallback selected **181**
 samples (target-capped at 205): DcRat 50, BitRAT 50, VenomRAT 50, GhOstRAT 16,

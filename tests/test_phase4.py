@@ -3,13 +3,54 @@
 
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
+from scipy.sparse import csr_matrix
 
 REPO = Path(__file__).resolve().parents[1]
 from Tools.Models import evaluate
+
+
+def write_split(path: Path, rows: list[int], offset: int) -> None:
+    matrix = csr_matrix(np.arange(len(rows) * 2).reshape(len(rows), 2))
+    np.savez(
+        path,
+        X_data=matrix.data,
+        X_indices=matrix.indices,
+        X_indptr=matrix.indptr,
+        X_shape=np.array(matrix.shape),
+        X_struct=np.array([[row] for row in rows], dtype=float),
+        y=np.array([row % 2 for row in rows]),
+        groups=np.array([f"c{offset + row}" for row in rows]),
+        sha256=np.array([f"{offset + row:064d}" for row in rows]),
+        vocab_size=np.array([2]),
+    )
+
+
+class LoadAllTests(unittest.TestCase):
+    def test_combines_train_val_test_in_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            features = Path(directory)
+            write_split(features / "train.npz", [0, 1], offset=0)
+            write_split(features / "val.npz", [2], offset=10)
+            write_split(features / "test.npz", [3, 4], offset=20)
+            with mock.patch.object(evaluate, "FEATURES", features):
+                data = evaluate.load_all()
+        self.assertEqual(data["X"].shape, (5, 2))
+        self.assertEqual(data["X_struct"].shape, (5, 1))
+        self.assertEqual(data["y"].tolist(), [0, 1, 0, 1, 0])
+        self.assertEqual(data["groups"].tolist(),
+                         ["c0", "c1", "c12", "c23", "c24"])
+        self.assertEqual(data["sha256"].tolist(),
+                         [f"{0:064d}", f"{1:064d}", f"{12:064d}",
+                          f"{23:064d}", f"{24:064d}"])
+        self.assertEqual(data["vocab_size"], 2)
+        self.assertEqual(data["train_sha"].tolist(),
+                         [f"{0:064d}", f"{1:064d}"])
 
 
 class LocoFoldTests(unittest.TestCase):

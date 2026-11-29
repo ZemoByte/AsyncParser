@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic tests for the fixup cap, feature policy and eligibility rules."""
+"""Synthetic tests for the diagnostic cap, feature policy and eligibility rules."""
 
 from __future__ import annotations
 

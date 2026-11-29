@@ -163,7 +163,11 @@ def run_model(name: str, model, train: dict, test: dict) -> dict:
 
 
 def run_loco(train: dict) -> dict:
-    """Leave-one-cluster-out diagnostic, only for very small train sets."""
+    """Leave-one-cluster-out fallback for very small train sets.
+
+    Legacy diagnostic; the frozen final LOCO comes from
+    diagnostics.run_loco. tests/test_loco_golden.py pins this behaviour.
+    """
     truths, predictions, scores = [], [], []
     for cluster in sorted(set(train["groups"])):
         mask = train["groups"] == cluster
@@ -254,7 +258,7 @@ def cluster_diagnostics(train: dict, test: dict, predictions,
                     in zip(train["sha256"], train["y"], train["groups"])
                     if int(label) == 1]
     by_cluster: dict[str, list[int]] = {}
-    for index, (label, group) in enumerate(zip(test["y"], test["groups"])):
+    for index, (_label, group) in enumerate(zip(test["y"], test["groups"])):
         by_cluster.setdefault(str(group), []).append(index)
     diagnostics = []
     for cluster, indices in sorted(by_cluster.items()):

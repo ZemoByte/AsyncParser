@@ -1188,3 +1188,19 @@ These five were labelled Q11–Q15 when asked in chat, but Q11–Q18 already exi
 - After the P2.1 benign expansion: 380 rows, 210 benign, 94 clusters, 2,660 evidence rows; malware labels unchanged (58 `verified`, 9 `verified_other`, 1 `review`).
 - Two proposed voters are excluded to avoid label leakage: PE/.NET metadata (Layer A features) and TLSH-to-reference (kNN feature). Config/default-value checks, YARA strings, MB metadata and DIE are safe.
 - The MalwareBazaar voter is implemented and run; the live ledger has no `signature` column and empty `api_tags`, so its evidence is weak-only until a backfill.
+
+## 45. Path B approved — frozen-data D/F (2026-11-29)
+
+Path B approved by the user on 2026-11-29: keep the frozen 1,824-row
+dataset; no new data; gate FAIL remains a measured result; D/F is
+diagnostic.
+
+- Scope stays frozen: no new downloads, labels, clusters, splits or gate
+  changes; no gold fill/merge; no D2; no network or installs.
+- D1-D8 and F1-F3 read only `Data/Features`, `Data/Splits`, the four DBs
+  and the frozen model artifacts. Outputs: `Data/Features/diagnostics_v2.json`
+  and `Docs/figures/pathb_*`.
+- The frozen `diagnostics_results.json`, `phase4_results.json` and
+  `baseline_results.json` were copied to `Data/Audit/backup_phase16/` before
+  any new output was written; they were not modified.
+- Everything produced here is diagnostic; the gate stays FAIL.

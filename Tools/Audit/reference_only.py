@@ -12,7 +12,6 @@ from Tools._common import write_json
 
 import argparse
 import json
-import os
 import re
 import sqlite3
 from collections import Counter

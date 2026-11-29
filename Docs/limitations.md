@@ -180,8 +180,53 @@ labeling errors.
 
 ## Independent static review (not gold)
 
-The independent static review is partial: **15/30 rows**, with **8
-status+family agreements, 1 family match/status upgrade, and 6 real
-disagreements**. Five unverified rows look benign (3 AsyncRAT-suggested, 2
-XWorm-suggested); `0384e80d` sits in a 40-row unverified cluster. It is not
-ground truth, no labels were changed, and it was not merged.
+The independent static review is complete: **30/30 rows**. It records
+**11 exact status+family agreements, 2 family match/status upgrades, and 17
+real disagreements** (8 benign-vs-unverified, 6 out-of-scope
+loaders/droppers/stagers, 2 family conflicts, 1 broken metadata). Verdicts:
+verified 2, verified_other 6, benign 9, rejected_non_dotnet 6, review 7;
+unverified rows reviewed benign: **8/18**.
+
+Seven clusters / 55 rows are flagged — `0384e80d` 40, `0a5cf965` 5,
+`0b1f1f6a` 1, `2a155204` 3, `49494f29` 2, `65bbb73e` 2, `6be0d87c` 2. Flags
+only. `437ce822` is `review` (dropper, out of scope); `89f0becb` is MasonRAT
+outside the project vocabulary (family blank); `10102a03` is DcRat vs
+VenomRAT. Not human gold, no labels changed, and not merged.
+
+## Path B D/F limitations (2026-11-29)
+
+- The nested-CV numbers (F1 .976) come from cross-validation over the same
+  341 primary rows and are **optimistic** next to the frozen held-out test
+  (F1 .921/.903). The held-out split remains the reference.
+- Six model families were compared on one split with 32 positives; every F1
+  confidence interval overlaps, so no family ranking is established.
+- The validation FPR grid is coarse: 19 benign rows make one false positive
+  5.3% FPR, so a 1% target can only mean FPR 0.
+- D5 uses **weak labels only** (MalwareBazaar signatures and voter verdicts);
+  there is no ground truth for the unverified pool, and the 30/30 review
+  found it noisy.
+- Obfuscated positives are 4 (<20), so the obfuscated stratum is counts
+  only; temporal numbers are counts only because `first_seen` is a ledger
+  date.
+- SHAP and matplotlib are not installed; explainability uses native LightGBM
+  contributions and figures are CSV/LaTeX.
+- Everything in `diagnostics_v2.json` is diagnostic; the gate stays FAIL and
+  no detector claim follows.
+
+## Reverse-engineering track limits (E1–E4, 2026-11-29)
+
+- Static only: opcode profiles, TLSH and name patterns come from file bytes
+  and frozen metadata; nothing was executed, so no runtime behaviour is
+  observed.
+- B4 reverse-engineering case studies are human work; this track neither
+  performs nor invents them.
+- The CIL decoder stops at unknown opcodes (0.096% of instructions), so the
+  opcode profile is a lower bound.
+- CIL features do not help on this split (F1 .903 alone, .918 combined, vs
+  .921 reference; CIs overlap); they stay an extension, never a frozen
+  feature, and the gate is unchanged.
+- Retrieval relevance is the frozen `cluster_id`, so a clustering error
+  would appear as a retrieval error; the IL histogram retrieves at chance
+  level.
+- The E4 behaviour table is a name-pattern heuristic over the frozen
+  vocabulary; it is not evidence of what a sample does at runtime.

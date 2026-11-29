@@ -55,17 +55,8 @@ def benign_stratum(sha256: str, data_root: Path) -> str:
     return "active"
 
 
-def evaluate_gate(data_root: Path) -> dict:
-    db = data_root / "DataSet.db"
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    try:
-        rows = list(conn.execute(
-            "SELECT sha256, lbl_sts, sug_fam, target_class_db, cluster_id, is_gold "
-            "FROM dataset"
-        ))
-    finally:
-        conn.close()
-
+def stage1_stats(rows: list[tuple], data_root: Path) -> tuple[dict, dict]:
+    """AsyncRAT and active-benign stage-1 cluster statistics."""
     async_clusters = [row[4] for row in rows
                       if row[3] == "AsyncRAT.db" and row[4] and not row[5]]
     benign_clusters = [row[4] for row in rows
@@ -77,7 +68,11 @@ def evaluate_gate(data_root: Path) -> dict:
                          and async_stats["share"] <= MAX_SHARE)
     benign_stats["ok"] = (benign_stats["clusters"] >= STAGE1_MIN_CLUSTERS
                           and benign_stats["share"] <= MAX_SHARE)
+    return async_stats, benign_stats
 
+
+def stage2_stats(rows: list[tuple]) -> tuple[dict, bool]:
+    """Per-family stage-2 cluster statistics and the overall verdict."""
     families: dict[str, list[str]] = {}
     async_rows = [row[4] for row in rows
                   if row[1] == "verified" and not row[5] and row[4]]
@@ -97,7 +92,12 @@ def evaluate_gate(data_root: Path) -> dict:
         family_stats[family] = stats
     stage2_ok = (len(family_stats) >= MIN_FAMILIES
                  and all(item["ok"] for item in family_stats.values()))
+    return family_stats, stage2_ok
 
+
+def gate_reasons(async_stats: dict, benign_stats: dict,
+                 family_stats: dict, stage2_ok: bool) -> list[str]:
+    """Human-readable failure reasons, in the historical order."""
     reasons = []
     if not async_stats["ok"]:
         reasons.append(f"AsyncRAT: {async_stats['clusters']} clusters, "
@@ -109,6 +109,23 @@ def evaluate_gate(data_root: Path) -> dict:
         reasons.append("stage 2: " + ", ".join(
             f"{family} {item['clusters']}/{item['share']:.1f}%"
             for family, item in family_stats.items()) or "stage 2: no families")
+    return reasons
+
+
+def evaluate_gate(data_root: Path) -> dict:
+    db = data_root / "DataSet.db"
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        rows = list(conn.execute(
+            "SELECT sha256, lbl_sts, sug_fam, target_class_db, cluster_id, is_gold "
+            "FROM dataset"
+        ))
+    finally:
+        conn.close()
+
+    async_stats, benign_stats = stage1_stats(rows, data_root)
+    family_stats, stage2_ok = stage2_stats(rows)
+    reasons = gate_reasons(async_stats, benign_stats, family_stats, stage2_ok)
 
     return {
         "thresholds": {

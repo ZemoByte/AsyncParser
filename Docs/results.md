@@ -135,11 +135,17 @@ Audited 1,540 rows; 530 rows (all unverified) are MB-signature-only, and
 Top unverified pairs: AsyncRAT|XWorm 28, AsyncRAT|DcRat 19. The project
 `lineage_only` flag is 11 verified; the broader DB-only no-family-scoped count
 is 49. **No labels were changed or inferred. Gold is 30 rows / 0 filled / no
-merge.** An independent static review is partial: **15/30 rows**, with
-**8 status+family agreements, 1 family match/status upgrade, and 6 real
-disagreements**. Five unverified rows look benign (3 AsyncRAT-suggested, 2
-XWorm-suggested); `0384e80d` sits in a 40-row unverified cluster. It is not
-gold, no labels changed, and it is not merged.
+merge.** An independent static review is complete for the 30 gold candidates:
+**30/30 rows**, with **11 exact status+family agreements, 2 family
+match/status upgrades, and 17 real disagreements** (8 benign-vs-unverified,
+6 out-of-scope loaders/droppers/stagers, 2 family conflicts, 1 broken
+metadata). Verdicts: **verified 2, verified_other 6, benign 9,
+rejected_non_dotnet 6, review 7**; unverified rows reviewed benign: **8/18**.
+Seven clusters / 55 rows are flagged, including the 40-row `0384e80d`
+cluster. `437ce822` is `review` (dropper, out of scope); `89f0becb` is
+MasonRAT (outside the project vocabulary, family blank); `10102a03` is DcRat
+vs VenomRAT. The review is **not human gold, not merged, and no labels
+were changed**.
 
 ## 9. Obfuscation, temporal, gold
 
@@ -148,9 +154,9 @@ gold, no labels changed, and it is not merged.
   at matched 95. No metric is computed below 20 positives.
 - Temporal: benign dates are collection batches (10 `collected_at` values);
   every temporal number is diagnostic.
-- Gold: 30 rows, 0 filled; no human review, no merge. An independent static
-  review is a separate, incomplete track; it is not used as ground truth and
-  is not merged. Hassan 70/30 ablation **not run**.
+- Gold: 30 rows, 0 filled; no human review, no merge. The independent static
+  review is a separate 30/30 track; it is not used as ground truth and is not
+  merged. Hassan 70/30 ablation **not run**.
 
 ## 10. What can be claimed
 
@@ -193,6 +199,11 @@ gold, no labels changed, and it is not merged.
 | `Data/Features/phase4_results.json` | none | none | legacy; no run metadata; not reproducible from current scripts; not used for final tables |
 | `Data/Features/baseline_results.json` | none | none | legacy diagnostic output of `baseline.py`; no run hash; not used as a final result |
 
+Only the Phase 5 run (`Data/Features/diagnostics_results.json`, run id
+`c7a21a6c37f14f5aabcc821dd26729cd`) feeds the final tables in this document.
+`phase4_results.json` and `baseline_results.json` are kept for history; they
+are legacy diagnostics and must not be cited as final results.
+
 ## 13. Reproduction
 
 ```bash
@@ -225,3 +236,87 @@ is printed only for a Stage-1 RAT and is AsyncRAT vs XWorm only, labelled
 Exit codes: 0 scored, 2 abstained, 1 error. The models live under
 `Data/Models/` (gitignored); the CLI is not a detector.
 CLI parity checked on 30 known samples; prototype only; no detector claim; other families abstain.
+
+## 15. Path B frozen-data D/F (diagnostic)
+
+Path B was approved on 2026-11-29 (`Docs/DECISIONS.md` §45): frozen data
+only, no new data, and the gate stays **FAIL**. Output:
+`Data/Features/diagnostics_v2.json` (run id `e97dc0f6b1a653d7bbfa4e3b1aa45a42`,
+seed 42) plus `Docs/figures/pathb_*`. Every number below is diagnostic.
+
+- **D1 nested grouped CV** — 5 outer folds over 152 clusters (82 positive
+  clusters), inner grouped CV picks the threshold: F1 **.976** [.925, .992],
+  PR-AUC .998, ROC-AUC .996. This nested/optimistic number is **not the
+  headline**; cross-validation rows are easier than the frozen held-out
+  split, and the held-out test below is the reference.
+- **D1 held-out cluster test** — frozen test split (52 rows / 32 positives /
+  29 clusters): fresh LightGBM at 0.5 gives F1 **.921** (PR .988, ROC .980,
+  confusion 18/2/3/29); the frozen capability model at .559 gives F1 **.903**
+  (PR .988, ROC .980, 18/2/4/28), matching §3.
+- **D2 model families** — identical split and capability features,
+  cluster-bootstrap 95% CI on F1: logistic regression **.951** [.880, 1.000],
+  linear SVM **.951** [.880, 1.000], MLP **.933** [.847, .985], LightGBM
+  **.921** [.823, .985], random forest **.921** [.851, .986], TLSH kNN
+  **.750** [.585, .864] (PR-AUC .786, ROC-AUC .753; its threshold was picked
+  on train scores, never on test). All CIs overlap at n=32 positives — no
+  family is separated from the others.
+- **D3 learning curve** — validation only, 3 seeded cluster draws per point:
+  F1 .39 (2 clusters) → .57 (16) → .92 (32) → **.98** (all 55 training
+  clusters); PR-AUC .63 → .86 → .98 → 1.00. The frozen test split was never
+  used for the curve.
+- **D4 calibration** — reliability bins in `Docs/figures/pathb_calibration.csv`.
+  The validation operating point at FPR ≤ 1% is **FPR 0 with recall .969**;
+  with 19 validation negatives FPR moves in 1/19 = **5.3%** steps, so only
+  FPR 0 fits a 1% target. Applied unchanged to the test split: FPR **.100**,
+  recall **.906**. Nothing was tuned on test.
+- **D5 weak-label external test** — 549 unverified rows with a MalwareBazaar
+  AsyncRAT signature: 303 abstain below the 357-reference floor, 246 scored,
+  56 RAT calls (rate .228). Weak-positive sets: rat-king 19/19 RAT, own-YARA
+  19/19 scored RAT, YARAify family verdicts 13/30 scored RAT.
+  **Weak-label, no ground truth** — the 30/30 review calls the unverified
+  pool noisy (8/18 reviewed unverified rows looked benign).
+- **D6 robustness** — obfuscated test stratum: 6 rows / 4 positives → counts
+  only (a metric needs ≥20 positives). Positive `first_seen` spans
+  2020-02-27 → 2026-11-25 (212 rows; 148 earlier / 64 later era); the
+  temporal split is reported as counts only, and ledger dates cannot measure
+  concept drift.
+- **D7 explainability** — top-10 LightGBM `pred_contrib` references for all
+  52 test rows, each with a template sentence and the nearest TLSH training
+  sample, in `diagnostics_v2.json`. Attribution only; no sample was executed
+  and SHAP is not installed.
+- **D8 abstention** — at the frozen 357 floor, **47/52 rows covered (90.4%)**
+  with accuracy **.936** among covered rows (frozen threshold .559); the
+  coverage/accuracy curve runs 100%/.885 at 0 references down to 17%/.778 at
+  1,000.
+
+Figures and tables: `Docs/figures/pathb_index.md` lists 12 CSV curves plus
+`pathb_tables.tex` (dataset, gate, model comparison with CIs, ablations, and
+the 30/30 review). matplotlib is not installed here, so the curves are CSV;
+`Tools/Report/pathb_tables.py` renders PNG when matplotlib is available.
+
+## 16. Reverse engineering and similarity (E1–E4, diagnostic)
+
+Separate extension track on the frozen data; methods, tables and limits are
+in `Docs/RE_SIMILARITY.md`. No sample was executed; no label, cluster,
+split or gate changed; B4 case studies remain human and are not fabricated.
+
+- **E1 CIL profile (ablation):** 341/341 rows parsed statically, 243,133
+  method bodies, 6,654,900 instructions, 0.096% unknown opcodes, 207-opcode
+  vocabulary fitted on the training split. On the frozen cluster split:
+  capability **.921** [.823, .985], CIL only **.903** [.818, .969],
+  capability+CIL **.918** [.833, .974] (PR-AUC .988 / .958 / .989). The CIL
+  feature does not beat or improve the reference and is **not** part of the
+  frozen detector.
+- **E2 similarity:** leave-one-out retrieval on 341 rows / 152 clusters
+  (210 queries): TLSH precision@1 **.929**, @10 .751, recall@10 .434; MLP
+  embedding .781 / .675 / .354; IL histogram **.010 / .016 / .021**
+  (near random — common opcodes dominate).
+- **E3 projection:** PCA of cluster-mean capability vectors plus average
+  linkage on cosine distance; CSV only (no matplotlib).
+- **E4 mapping:** 520 top-10 references across 52 rows mapped by frozen
+  name patterns — process activity 97, runtime/core 88, compiler support 69,
+  UI/stub 69, crypto 52, reflection/loader 48, resource access 46,
+  byte handling 38, host discovery 13; frozen config keys present in 11/52
+  rows. C2 endpoints, runtime plugin content, evasion success, persistence
+  outcome and exfiltration targets are listed as **unsupported** and never
+  asserted.

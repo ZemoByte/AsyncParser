@@ -203,6 +203,17 @@ python3 Tools/Features/build_matrix.py --feature-policy policy \
 # mixed LOCO at 0.5 and at fold thresholds, Stage 2
 python3 Tools/Models/diagnostics.py
 
+# Path B frozen-data diagnostics D1-D8 (writes only diagnostics_v2.json)
+python3 Tools/Models/pathb.py
+
+# Path B figures/tables (CSV + LaTeX; renders PNG only if matplotlib exists)
+python3 Tools/Report/pathb_tables.py
+
+# E1-E4 reverse-engineering/similarity track (extension only)
+python3 Tools/Features/il_features.py
+python3 Tools/Models/e1_ablation.py
+python3 Tools/Report/re_similarity.py
+
 # Automated label-quality audit (read-only; not a gold audit)
 python3 Tools/Audit/label_quality.py
 
@@ -221,6 +232,8 @@ and diagnostic; the random stratified run is leaky and labelled as such. The
 70/30 Hassan partition (Hassan 70/30 ablation) is **not** run. The external FPR remains the full
 565-row `clrheader2023` holdout. `label_quality.py` writes
 `Data/Audit/label_quality.json`; it is an automated audit, not human gold.
+In each per-status block, `no_family` stays the conflict-category count and
+`no_family_evidence` is the additive evidence-class count.
 
 ## Prototype CLI (diagnostic)
 
@@ -238,7 +251,11 @@ output starts with the NOT VALIDATED banner. See `Docs/CLI.md`.
 
 ## Portable bundle
 
-See `README.md` and `README.md` for the CPU-only final bundle `the portable bundle` and smoke commands; see `Docs/THESIS_OUTLINE.md` / `Docs/THESIS_OUTLINE.md` / `README.md` for the thesis package and final audit.
+The portable bundle is **pending a rebuild after the cleanup commit**: the old
+`/tmp` bundle was lost with the machine restart and the code has changed since
+(308 tests, `asyncparser-detect`, native model artifacts). No bundle is
+committed here. Until it is rebuilt and re-verified, use the editable install
+in `README.md`.
 
 ## Family queue (non-AsyncRAT forks)
 

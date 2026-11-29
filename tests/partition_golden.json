@@ -1,0 +1,175 @@
+{
+ "empty": {
+  "assignment": {},
+  "clusters": {},
+  "counts": {
+   "fixture_rows": 0,
+   "forced_train_clusters": 0,
+   "hassan_clusters": 0,
+   "hassan_rows": 0,
+   "holdout_clusters": 0,
+   "holdout_fraction": 0.0,
+   "holdout_rows": 0,
+   "train_clusters": 0,
+   "train_rows": 0
+  },
+  "overlap": 0,
+  "seed": 42,
+  "target_fraction": 0.7,
+  "target_rows": 0
+ },
+ "mixed": {
+  "assignment": {
+   "clean": "train",
+   "fixtures": "train",
+   "mixed": "train",
+   "single": "train"
+  },
+  "clusters": {
+   "clean": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 2,
+    "partition": "train",
+    "total_rows": 2
+   },
+   "fixtures": {
+    "fixture_rows": 1,
+    "forced_train": true,
+    "hassan_rows": 0,
+    "partition": "train",
+    "total_rows": 1
+   },
+   "mixed": {
+    "fixture_rows": 0,
+    "forced_train": true,
+    "hassan_rows": 2,
+    "partition": "train",
+    "total_rows": 3
+   },
+   "single": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   }
+  },
+  "counts": {
+   "fixture_rows": 1,
+   "forced_train_clusters": 2,
+   "hassan_clusters": 3,
+   "hassan_rows": 5,
+   "holdout_clusters": 0,
+   "holdout_fraction": 0.0,
+   "holdout_rows": 0,
+   "train_clusters": 3,
+   "train_rows": 5
+  },
+  "overlap": 0,
+  "seed": 42,
+  "target_fraction": 0.7,
+  "target_rows": 4
+ },
+ "simple": {
+  "assignment": {
+   "c0": "holdout",
+   "c1": "holdout",
+   "c2": "train",
+   "c3": "train",
+   "c4": "holdout",
+   "c5": "train",
+   "c6": "train",
+   "c7": "train",
+   "c8": "train",
+   "c9": "train"
+  },
+  "clusters": {
+   "c0": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "holdout",
+    "total_rows": 1
+   },
+   "c1": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "holdout",
+    "total_rows": 1
+   },
+   "c2": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   },
+   "c3": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   },
+   "c4": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "holdout",
+    "total_rows": 1
+   },
+   "c5": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   },
+   "c6": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   },
+   "c7": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   },
+   "c8": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   },
+   "c9": {
+    "fixture_rows": 0,
+    "forced_train": false,
+    "hassan_rows": 1,
+    "partition": "train",
+    "total_rows": 1
+   }
+  },
+  "counts": {
+   "fixture_rows": 0,
+   "forced_train_clusters": 0,
+   "hassan_clusters": 10,
+   "hassan_rows": 10,
+   "holdout_clusters": 3,
+   "holdout_fraction": 0.3,
+   "holdout_rows": 3,
+   "train_clusters": 7,
+   "train_rows": 7
+  },
+  "overlap": 0,
+  "seed": 42,
+  "target_fraction": 0.7,
+  "target_rows": 7
+ }
+}
