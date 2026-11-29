@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Aggregate independent label evidence into a final label.
 
-Implements Docs/DESIGN.md section 4 rules 1-10.  The pure `aggregate()` function
-is used by the tests; `main()` only handles files and markers.
+The pure `aggregate()` function implements the aggregation rules; `main()`
+only handles files and markers.
 """
 
 from __future__ import annotations

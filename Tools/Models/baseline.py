@@ -165,8 +165,7 @@ def run_model(name: str, model, train: dict, test: dict) -> dict:
 def run_loco(train: dict) -> dict:
     """Leave-one-cluster-out fallback for very small train sets.
 
-    Legacy diagnostic; the frozen final LOCO comes from
-    diagnostics.run_loco. tests/test_loco_golden.py pins this behaviour.
+    Legacy diagnostic; the frozen final LOCO comes from diagnostics.run_loco.
     """
     truths, predictions, scores = [], [], []
     for cluster in sorted(set(train["groups"])):
