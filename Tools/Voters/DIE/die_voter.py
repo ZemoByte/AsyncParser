@@ -12,20 +12,16 @@ import argparse
 import json
 import shutil
 import subprocess
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import Counter
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._carver_common import iter_samples, sha256_file  # noqa: E402
-from Tools._versions import EVIDENCE_SCHEMA_VERSION  # noqa: E402
-from Tools._voter_common import (  # noqa: E402
-    evidence_current, write_evidence, write_marker)  # noqa: E402
+from Tools._carver_common import iter_samples, sha256_file
+from Tools._versions import EVIDENCE_SCHEMA_VERSION
+from Tools._voter_common import (
+    evidence_current, write_evidence, write_marker)
 
 DEFAULT_SAMPLES = ROOT / "Samples"
 DEFAULT_OUT = ROOT / "Data"

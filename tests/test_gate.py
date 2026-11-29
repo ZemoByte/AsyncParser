@@ -5,16 +5,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools._gate import evaluate_gate  # noqa: E402
+from Tools._gate import (evaluate_gate, gate_reasons, stage1_stats,
+                         stage2_stats)
 
 
 def make_root() -> Path:
@@ -107,7 +104,6 @@ class GateTests(unittest.TestCase):
 
     def test_benign_uses_active_only_and_ignores_holdout(self):
         root = make_root()
-        # 139 active rows, 20 clusters, largest 19 (13.7%).
         active = [19] + [7] * 6 + [6] * 13
         holdout = [565]
         rows = benign_rows(active)
@@ -146,6 +142,41 @@ class GateTests(unittest.TestCase):
         add_rows(root, rows)
         stats = evaluate_gate(root)["stage1"]["asyncrat"]
         self.assertEqual(stats["rows"], 24)
+
+
+class GateHelperTests(unittest.TestCase):
+    def test_reasons_are_empty_when_every_stage_passes(self):
+        async_stats = {"clusters": 10, "share": 10.0, "ok": True}
+        benign_stats = {"clusters": 10, "share": 10.0, "ok": True}
+        self.assertEqual(gate_reasons(async_stats, benign_stats, {}, True), [])
+
+    def test_stage2_requires_two_families(self):
+        rows = positive_rows([5, 5], status="verified_other",
+                             family="XWorm", target="OtherMalwares.db",
+                             prefix="x")
+        families, ok = stage2_stats(rows)
+        self.assertEqual(list(families), ["XWorm"])
+        self.assertFalse(ok)
+
+    def test_stage2_skips_other_rows_without_a_family(self):
+        rows = positive_rows([5, 5], status="verified_other", family="",
+                             target="OtherMalwares.db", prefix="x")
+        families, ok = stage2_stats(rows)
+        self.assertEqual(families, {})
+        self.assertFalse(ok)
+
+    def test_stage1_marks_benign_holdout_as_inactive(self):
+        root = make_root()
+        rows = benign_rows([19] + [7] * 6 + [6] * 13)
+        rows += benign_rows([20], source="clrheader2023", prefix="h")
+        add_rows(root, rows)
+        for row in rows:
+            add_label(root, row[0], "benign",
+                      source=("clrheader2023"
+                              if row[0].startswith("h") else "dike"))
+        async_stats, benign_stats = stage1_stats(rows, root)
+        self.assertEqual(async_stats["clusters"], 0)
+        self.assertEqual(benign_stats["rows"], 139)
 
 
 if __name__ == "__main__":

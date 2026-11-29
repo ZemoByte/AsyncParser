@@ -96,7 +96,7 @@ from the full CSV export, selected by signature and TLSH distance:
 
 ```bash
 python3 Tools/MBDownloader/mb_downloader.py \
-  --from-export /tmp/opencode/mb_full.csv.zip \
+  --from-export Data/_staging/mb_full.csv.zip \
   --batch 1 --per-year 50 --years 2020-2026 \
   --tlsh-threshold 100 --limit 350 --rate 10
 ```
@@ -128,7 +128,7 @@ reported by `Tools/Report/dataset_report.py` and
 ## What is in git
 
 Tracked: `Tools/**/*.py`, `tests/**`, `Docs/**/*.md` (including
-`Docs/papers/`), `requirements.txt`, `.gitignore`, `AGENTS.md`,
+`Hassan et al. 2023 (citation)`), `requirements.txt`, `.gitignore`, `AGENTS.md`,
 `Data/BenignSources.csv`, `Data/Gold/gold.csv`, the four dataset DBs
 (`DataSet.db`, `AsyncRAT.db`, `Benign.db`, `OtherMalwares.db`) and the
 append-only `Tools/MBDownloader/samples.db`.
@@ -201,7 +201,18 @@ python3 Tools/Features/build_matrix.py --feature-policy policy \
 
 # Diagnose: grouped OOF threshold, cap, baselines, random-split leak check,
 # mixed LOCO at 0.5 and at fold thresholds, Stage 2
-python3 Tools/Models/fixup_eval.py
+python3 Tools/Models/diagnostics.py
+
+# Path B frozen-data diagnostics D1-D8 (writes only diagnostics_v2.json)
+python3 Tools/Models/pathb.py
+
+# Path B figures/tables (CSV + LaTeX; renders PNG only if matplotlib exists)
+python3 Tools/Report/pathb_tables.py
+
+# E1-E4 reverse-engineering/similarity track (extension only)
+python3 Tools/Features/il_features.py
+python3 Tools/Models/e1_ablation.py
+python3 Tools/Report/re_similarity.py
 
 # Automated label-quality audit (read-only; not a gold audit)
 python3 Tools/Audit/label_quality.py
@@ -210,7 +221,7 @@ python3 Tools/Audit/label_quality.py
 python3 Tools/Audit/error_analysis.py
 ```
 
-`fixup_eval.py` writes `Data/Features/fixup_results.json` with
+`diagnostics.py` writes `Data/Features/diagnostics_results.json` with
 `generated_at`, `script_sha256`, `run_id`, `oof_folds=5` and
 `threshold_source=train_oof_groupkfold`. The F1-optimal OOF threshold is a
 sensitivity column; the primary external comparison is the fixed 0.5
@@ -218,9 +229,23 @@ probability reference plus PR/ROC. The matched-95 target failed to transfer and
 is sensitivity only; the in-sample threshold is overfit sensitivity. LOCO is
 mixed (positive + round-robin benign clusters), primary at 0.5. The cap is train-only
 and diagnostic; the random stratified run is leaky and labelled as such. The
-70/30 Hassan partition (D2) is **not** run. The external FPR remains the full
+70/30 Hassan partition (Hassan 70/30 ablation) is **not** run. The external FPR remains the full
 565-row `clrheader2023` holdout. `label_quality.py` writes
 `Data/Audit/label_quality.json`; it is an automated audit, not human gold.
+In each per-status block, `no_family` stays the conflict-category count and
+`no_family_evidence` is the additive evidence-class count.
+
+FlareVM confirmation is final **17/17** (16 confirmed, 0 refuted, 1 uncertain).
+`49494f29` is uncertain after one `ilspycmd` attempt
+(`System.BadImageFormatException: Illegal tables in compressed metadata`; no
+retry). Snapshot confirmed; `ilspycmd` only; no sample execution; no internet.
+The seven cluster flags / 55 rows remain flags only: `0384e80d` 40,
+`0a5cf965` 5, `0b1f1f6a` 1, `2a155204` 3, `49494f29` 2, `65bbb73e` 2,
+`6be0d87c` 2. `10102a03` VenomRAT is confirmed (DB DcRat refuted);
+`89f0becb` MasonRAT is confirmed but stays outside the vocabulary with family
+blank. Out-of-scope loaders/droppers/stagers and benign applications are
+confirmed. This is FlareVM confirmation of the independent static review,
+not human gold; no labels changed and nothing was merged.
 
 ## Prototype CLI (diagnostic)
 
@@ -236,15 +261,31 @@ AsyncRAT-vs-XWorm model on the frozen train matrix and writes only
 uploads or runs the file. Exit codes: 0 scored, 2 abstained, 1 error. Every
 output starts with the NOT VALIDATED banner. See `Docs/CLI.md`.
 
+## Thesis and defense documents
+
+`Docs/THESIS_DRAFT.md` is an AI-assisted draft for author review, not a final
+submission. `Docs/DEFENSE_SLIDES.md`, `Docs/DEFENSE_QA.md` and
+`Docs/DEMO_SCRIPT.md` prepare the author's defense; the implementation does
+not present it. Citation placeholders and author fields must be completed by
+the author.
+
 ## Portable bundle
 
-See `Docs/BUNDLE.md` and `Docs/HOST_SETUP.md` for the CPU-only final bundle `/tmp/opencode/asyncparser_bundle_final.tar.gz` and smoke commands; see `Docs/THESIS_OUTLINE.md` / `Docs/THESIS_FIGURES.md` / `Docs/FINAL_AUDIT.md` for the thesis package and final audit.
+The Phase 19 release bundle for commit `9c21ec2b` plus the working-tree
+handoff overlay is `/tmp/opencode/asyncparser_bundle_release.tar.gz`
+(**14,947,229 bytes**, SHA-256 `2bf9626c7b8941ece9b676763e35e31b4ef166d863ec130c47374e5870eee7c3`). Its sidecar is
+`/tmp/opencode/asyncparser_bundle_release.tar.gz.sha256`.
+The extracted bundle passed **308 tests**, CLI help and a synthetic benign
+abstention smoke; the DB hash and 341 splits match. It excludes `Samples/`,
+`.env`, keys, `Reference/`, `Tools/ObfuscatorRepos/`, `Data/Pipeline/`,
+`Data/MB/`, `.git/`, caches and `*.pyc`. See `Docs/FINAL_HANDOFF.md` and the
+bundle-root `README_BUNDLE.md` / `SHA256SUMS` / `BASE_COMMIT.txt`.
 
 ## Family queue (non-AsyncRAT forks)
 
 ```bash
 python3 Tools/MBDownloader/mb_downloader.py \
-  --family-queue /tmp/opencode/mb_full.csv.zip \
+  --family-queue Data/_staging/mb_full.csv.zip \
   --families Tools/MBDownloader/families.json \
   --family-target 50 --tlsh-threshold 100 --rate 5
 ```
@@ -256,7 +297,7 @@ listed in `Docs/FAMILY_TREE.md`.
 
 ```bash
 python3 Tools/MBDownloader/mb_downloader.py \
-  --backfill-export /tmp/opencode/mb_full.csv.zip
+  --backfill-export Data/_staging/mb_full.csv.zip
 ```
 
 ## Gold review sheet

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
 import tempfile
 import unittest
 import zipfile
@@ -14,10 +13,7 @@ from pathlib import Path
 import tlsh
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.MBDownloader import mb_downloader  # noqa: E402
+from Tools.MBDownloader import mb_downloader
 
 HEADER = ('# "first_seen_utc","sha256_hash","md5_hash","sha1_hash","reporter",'
           '"file_name","file_type_guess","mime_type","signature","clamav",'

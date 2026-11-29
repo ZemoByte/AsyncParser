@@ -1,0 +1,14 @@
+{
+ "apply_blocked": {
+  "code": 2,
+  "output": "network stages blocked: yaraify\ncontinuing with local stages; pass --allow-network for a full run\n\nstage timings\n  baseline               ok       0.0s\n  labeler                ok       0.0s\nnetwork stages blocked: yaraify\n"
+ },
+ "plan": {
+  "code": 0,
+  "output": " 1 labeler                run     changed\n 2 yaraify                blocked network stage blocked; use --allow-network\n 3 baseline               run     changed\nplan: run=2 skip=0 blocked=1 jobs=4\nnetwork stages blocked: yaraify\nplan-only; pass --apply to execute\n"
+ },
+ "range": {
+  "code": 0,
+  "output": " 1 labeler                run     changed\n 2 yaraify                skip    outside --from/--to\n 3 baseline               skip    outside --from/--to\nplan: run=1 skip=2 blocked=0 jobs=4\nplan-only; pass --apply to execute\n"
+ }
+}

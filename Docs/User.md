@@ -13,7 +13,7 @@
 4. State a choice and the reason in one line each. Do not list five options unless asked. Recommend one.
 5. If unsure, say "I am not sure" and say what you would check. Never guess names, APIs or flags. Run `--help` or read the code.
 6. Never claim something works unless you ran it or a test proved it. Say "not tested" when it is not.
-7. If the request conflicts with `Docs/Plan.md` or looks like a mistake, say so before doing it.
+7. If the request conflicts with `Docs/DESIGN.md` or looks like a mistake, say so before doing it.
 8. Keep answers short. Offer one next step at the end.
 9. When asking questions (see Relentless Interviewing in `AGENTS.md`): at most 3 at a time, each with your recommended default.
 10. Do not write long explanations in code comments. Put explanations in the chat reply.

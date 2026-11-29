@@ -6,7 +6,7 @@ Static parsing only. The CLI never executes, loads, uploads or builds a file.
 ## Commands
 
 ```bash
-# Regenerate the frozen model artifacts (writes Data/Models/, gitignored)
+# Regenerate native model artifacts from the frozen joblib copy
 python3 Tools/Models/export_model.py
 
 # One file, human-readable
@@ -14,12 +14,14 @@ python3 Tools/Models/predict.py --file /path/to/file.exe
 
 # One file, JSON
 python3 Tools/Models/predict.py --file /path/to/file.exe --json
+python3 Tools/Models/predict.py --dir /path/to/folder
 ```
 
-`Data/Models/capability.joblib` carries the frozen capability model,
-vocabulary, threshold `0.559`, abstention threshold `357`, run id
+`Data/Models/capability.json` + `.txt` carry the native LightGBM capability
+model, vocabulary, threshold `0.559`, abstention threshold `357`, run id
 `c7a21a6c37f14f5aabcc821dd26729cd` and script hash `6598bfce…`.
-`Data/Models/family_asyncrat_xworm.joblib` is the diagnostic two-family model.
+`Data/Models/family_asyncrat_xworm.json` + `.txt` are the diagnostic
+two-family model. Inference does not load pickle/joblib.
 
 ## Output
 
@@ -47,7 +49,8 @@ stage2: AsyncRAT=0.610000 XWorm=0.390000 predicted=AsyncRAT (diagnostic, n=29)
 ```
 
 `--json` includes `validated=false`, `gate="FAIL"`, `sha256`, `stage1`,
-`stage2` and `abstain`.
+`stage2` and `abstain`. `--dir` scans non-recursive `.exe` files and prints a
+sha8/decision/score table.
 
 ## Abstention rules
 

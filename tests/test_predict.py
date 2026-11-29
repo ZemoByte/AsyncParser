@@ -3,24 +3,20 @@
 
 from __future__ import annotations
 
+import sys
 import io
 import json
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-import joblib
 import numpy as np
 from scipy.sparse import csr_matrix
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Models import predict  # noqa: E402
+from Tools.Models import predict
 
 
 class FakeModel:
@@ -115,14 +111,12 @@ class PredictTests(unittest.TestCase):
             path = Path(directory) / "benign.exe"
             path.write_bytes(b"fixture")
             expected_hash = predict.sha256_file(path)
-            model_path = Path(directory) / "capability.joblib"
-            family_path = Path(directory) / "family.joblib"
-            joblib.dump(artifact(0.8), model_path)
-            joblib.dump(family_artifact(), family_path)
             argv = ["predict.py", "--file", str(path), "--json",
-                    "--model", str(model_path),
-                    "--family-model", str(family_path)]
-            with mock.patch.object(predict, "extract",
+                    "--model", str(path), "--family-model", str(path)]
+            with mock.patch.object(predict, "load_artifact",
+                                   side_effect=[artifact(0.8),
+                                                family_artifact()]), \
+                    mock.patch.object(predict, "extract",
                                    return_value=(X, 400, {})), \
                     mock.patch.object(sys, "argv", argv):
                 output = io.StringIO()
@@ -146,6 +140,29 @@ class PredictTests(unittest.TestCase):
             {"family": "DcRat", "distance": 10}))
         self.assertFalse(predict.family_eligible(
             {"family": "AsyncRAT", "distance": 101}))
+
+    def test_dir_scan_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name in ("a.exe", "b.exe"):
+                (Path(directory) / name).write_bytes(b"fixture")
+            fake = {"sha256": "a" * 64,
+                    "stage1": {"status": "scored", "predicted": "benign",
+                               "score": 0.2},
+                    "stage2": {"status": "abstain", "reason": "x"},
+                    "abstain": None}
+            argv = ["predict.py", "--dir", directory]
+            with mock.patch.object(predict, "load_artifact",
+                                   return_value=artifact(0.2)), \
+                    mock.patch.object(predict, "load_family_references",
+                                      return_value=[]), \
+                    mock.patch.object(predict, "evaluate", return_value=fake), \
+                    mock.patch.object(sys, "argv", argv):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    code = predict.main()
+        self.assertEqual(code, 0)
+        self.assertIn("sha8", output.getvalue())
+        self.assertEqual(output.getvalue().count("aaaaaaa"), 2)
 
     def test_banner_is_first_line(self):
         result = {"stage1": {"status": "abstain", "reason": "x"},

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -18,10 +17,7 @@ from scipy.sparse import csr_matrix
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools.Splits.split import read_rows  # noqa: E402
+from Tools.Splits.split import read_rows
 
 DEFAULT_DATA = ROOT / "Data"
 DEFAULT_OUT = ROOT / "Data" / "Features"

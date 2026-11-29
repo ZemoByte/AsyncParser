@@ -6,17 +6,13 @@ from __future__ import annotations
 import csv
 import hashlib
 import sqlite3
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Gold import review_sheet  # noqa: E402
-from Tools._label_common import GOLD_COLUMNS  # noqa: E402
+from Tools.Gold import review_sheet
+from Tools._label_common import GOLD_COLUMNS
 
 SOURCE_COLUMNS = ("sha256", "source", "origin", "ext", "url", "license",
                   "size", "collected_at", "status")

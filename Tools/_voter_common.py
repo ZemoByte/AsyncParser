@@ -6,23 +6,15 @@ No voter writes labels or the database.
 """
 
 from __future__ import annotations
+from Tools._common import utc_now, write_json
 
 import hashlib
 import json
-import os
-from datetime import datetime, timezone
 from pathlib import Path
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
 
 
 def write_evidence(out_root: Path, sha256: str, source: str, source_version: str,

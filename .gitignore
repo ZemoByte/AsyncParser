@@ -54,4 +54,10 @@ Data/Pipeline/
 Data/Pipeline/logs/
 Data/Reports/
 
-Data/Models/
+Data/Models/*.joblib
+
+Data/*.db
+
+Data/_staging/
+
+*.egg-info/

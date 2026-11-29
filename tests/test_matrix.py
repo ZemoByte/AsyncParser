@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,15 +12,12 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Features.build_matrix import (  # noqa: E402
+from Tools.Features.build_matrix import (
     STRUCTURAL_FEATURES,
     build_arrays,
     build_vocab,
 )
-from Tools.Splits.split import read_rows  # noqa: E402
+from Tools.Splits.split import read_rows
 
 
 def struct_fields(value=1.0):

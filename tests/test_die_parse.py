@@ -4,15 +4,11 @@
 from __future__ import annotations
 
 import json
-import sys
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Voters.DIE.die_voter import parse_diec_output  # noqa: E402
+from Tools.Voters.DIE.die_voter import parse_diec_output
 
 
 def version4(values: list[dict]) -> str:

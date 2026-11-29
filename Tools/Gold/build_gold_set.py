@@ -11,16 +11,12 @@ from __future__ import annotations
 import argparse
 import csv
 import sqlite3
-import sys
 from collections import Counter
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import GOLD_COLUMNS  # noqa: E402
+from Tools._label_common import GOLD_COLUMNS
 
 DEFAULT_DATA = ROOT / "Data"
 TOTAL = 30
@@ -79,7 +75,6 @@ def build_selection(rows: list[dict]) -> tuple[list[dict], dict[str, int]]:
             used.add(item["cluster_id"])
             quota_counts[status] = quota_counts.get(status, 0) + 1
 
-    # Fill any shortfall from remaining clusters, preferring harder rows.
     preference = ["review", "verified", "unverified", "benign", "rejected_non_dotnet"]
     for cluster_id in sorted(clusters):
         if len(selected) >= TOTAL:

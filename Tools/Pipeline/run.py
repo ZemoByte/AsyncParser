@@ -19,22 +19,18 @@ import json
 import os
 import sqlite3
 import subprocess
-import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._versions import (  # noqa: E402
+from Tools._versions import (
     CARVER_SCHEMA_VERSION, EVIDENCE_SCHEMA_VERSION, FEATURE_SCHEMA_VERSION,
     LABEL_SCHEMA_VERSION, PIPELINE_SCHEMA_VERSION, SPLIT_SCHEMA_VERSION,
     STRUCTURE_SCHEMA_VERSION,
 )
-from Tools.Pipeline import state  # noqa: E402
+from Tools.Pipeline import state
 
 DATA = ROOT / "Data"
 SAMPLES = ROOT / "Samples"
@@ -45,8 +41,6 @@ LOCK_DIR = DATA / "Pipeline" / "locks"
 CARVERS = ("TypeRef", "MemberRef", "AssemblyRef", "ImplMap", "ImportTable")
 VOTERS = ("own_yara", "elastic", "malpedia", "malwarebazaar", "yaraify",
           "detect_it_easy")
-# Only the YARAify voter performs an outbound HTTP request. The other voters
-# are local (YARA rules, ledger, DIE binary). Keep this list authoritative.
 NETWORK_STAGES = ("yaraify",)
 FROZEN_DB_SHA256 = "e2db6434824f4f7952c68cda5d31ef538bfcceb122bdaac1cdf64eff1e3d1a75"
 FROZEN_SPLIT_COUNT = 341
@@ -59,7 +53,7 @@ FREEZE_REQUIRED = (
     DATA / "Features" / "test.npz",
     DATA / "Features" / "metadata.json",
     DATA / "Features" / "baseline_results.json",
-    DATA / "Features" / "fixup_results.json",
+    DATA / "Features" / "diagnostics_results.json",
     DATA / "Reports" / "dataset_report.md",
     DATA / "Gold" / "review" / "gold_review_sheet.csv",
     DATA / "Gold" / "gold.csv",
@@ -231,14 +225,7 @@ def _snake(name: str) -> str:
 
 def build_fingerprints(all_stages: list[dict], args, samples_digest: str,
                        ledger_digest: str, sources_digest: str) -> dict:
-    versions = {
-        "label": LABEL_SCHEMA_VERSION, "evidence": EVIDENCE_SCHEMA_VERSION,
-        "carver": CARVER_SCHEMA_VERSION,
-        "structure": STRUCTURE_SCHEMA_VERSION,
-        "feature": FEATURE_SCHEMA_VERSION, "split": SPLIT_SCHEMA_VERSION,
-    }
     fps = {}
-    by_name = {stage["name"]: stage for stage in all_stages}
     for stage in all_stages:
         inputs = {"samples": samples_digest, "ledger": ledger_digest,
                   "sources": sources_digest}
@@ -268,7 +255,7 @@ def die_digest_cached(wrapper: str) -> str:
     return _die_cache[wrapper]
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run the pipeline")
     parser.add_argument("--data-root", type=Path, default=DATA)
     parser.add_argument("--samples-root", type=Path, default=SAMPLES)
@@ -288,6 +275,85 @@ def main() -> int:
     parser.add_argument("--verify-only", action="store_true",
                         help="alias for --freeze")
     parser.add_argument("--die", default=str(DIE_WRAPPER))
+    return parser
+
+
+def build_plan(all_stages: list[dict], args, fps: dict,
+               entries: dict) -> list[dict]:
+    names = [stage["name"] for stage in all_stages]
+    plan = []
+    for stage in all_stages:
+        fresh, reason = state.stage_fresh(entries.get(stage["name"]),
+                                          fps[stage["name"]], stage["outputs"])
+        forced = args.refresh_all or stage["name"] in args.refresh
+        if not _in_range(stage["name"], names, args.start, args.end):
+            action, why = "skip", "outside --from/--to"
+        elif forced:
+            action, why = "run", "forced refresh"
+        elif stage.get("always_run"):
+            action, why = "run", "always"
+        elif fresh:
+            action, why = "skip", reason
+        else:
+            action, why = "run", reason
+        plan.append({"stage": stage, "action": action, "reason": why})
+    return plan
+
+
+def print_plan(plan: list[dict], jobs: int, blocked: list[str]) -> None:
+    for item in plan:
+        print(f"{item['stage']['wave']:>2} {item['stage']['name']:<22} "
+              f"{item['action']:<7} {item['reason']}")
+    print(f"plan: run={sum(1 for p in plan if p['action']=='run')} "
+          f"skip={sum(1 for p in plan if p['action']=='skip')} "
+          f"blocked={sum(1 for p in plan if p['action']=='blocked')} "
+          f"jobs={jobs}")
+    if blocked:
+        print("network stages blocked: " + ", ".join(blocked))
+    print("plan-only; pass --apply to execute")
+
+
+def run_wave(group: list[dict], args, entries: dict, fps: dict,
+             jobs: int) -> list[tuple]:
+    timings = []
+    if len(group) == 1:
+        item = group[0]
+        seconds = _run_stage(item["stage"], args, entries, fps, jobs)
+        timings.append((item["stage"]["name"], seconds, "ok"))
+    else:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = {pool.submit(_run_stage, item["stage"], args,
+                                   entries, fps, jobs):
+                       item["stage"]["name"] for item in group}
+            for future in as_completed(futures):
+                name = futures[future]
+                seconds = future.result()
+                timings.append((name, seconds, "ok"))
+    return timings
+
+
+def execute_plan(plan: list[dict], all_stages: list[dict], args,
+                 entries: dict, fps: dict, jobs: int,
+                 payload: dict) -> list[tuple]:
+    timings = []
+    for wave in sorted({stage["wave"] for stage in all_stages}):
+        group = [item for item in plan if item["stage"]["wave"] == wave
+                 and item["action"] == "run"]
+        skipped = [item["stage"]["name"] for item in plan
+                   if item["stage"]["wave"] == wave and item["action"] == "skip"]
+        for name in skipped:
+            timings.append((name, 0.0, "skipped"))
+        if not group:
+            continue
+        try:
+            timings.extend(run_wave(group, args, entries, fps, jobs))
+        finally:
+            state.save_state(payload)
+    return timings
+
+
+def main() -> int:
+    parser = build_parser()
     args = parser.parse_args()
     if args.freeze or args.verify_only:
         return freeze_check()
@@ -308,35 +374,10 @@ def main() -> int:
     payload = state.load_state()
     entries = payload.setdefault("stages", {})
 
-    plan = []
-    for stage in all_stages:
-        fresh, reason = state.stage_fresh(entries.get(stage["name"]),
-                                          fps[stage["name"]], stage["outputs"])
-        forced = args.refresh_all or stage["name"] in args.refresh
-        if not _in_range(stage["name"], names, args.start, args.end):
-            action, why = "skip", "outside --from/--to"
-        elif forced:
-            action, why = "run", "forced refresh"
-        elif stage.get("always_run"):
-            action, why = "run", "always"
-        elif fresh:
-            action, why = "skip", reason
-        else:
-            action, why = "run", reason
-        plan.append({"stage": stage, "action": action, "reason": why})
-
+    plan = build_plan(all_stages, args, fps, entries)
     blocked = block_network_plan(plan, args.allow_network)
     if args.dry_run or not args.apply:
-        for item in plan:
-            print(f"{item['stage']['wave']:>2} {item['stage']['name']:<22} "
-                  f"{item['action']:<7} {item['reason']}")
-        print(f"plan: run={sum(1 for p in plan if p['action']=='run')} "
-              f"skip={sum(1 for p in plan if p['action']=='skip')} "
-              f"blocked={sum(1 for p in plan if p['action']=='blocked')} "
-              f"jobs={jobs}")
-        if blocked:
-            print("network stages blocked: " + ", ".join(blocked))
-        print("plan-only; pass --apply to execute")
+        print_plan(plan, jobs, blocked)
         return 0
     if blocked:
         print("network stages blocked: " + ", ".join(blocked))
@@ -344,32 +385,7 @@ def main() -> int:
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     state.save_state(payload)
-    timings = []
-    for wave in sorted({stage["wave"] for stage in all_stages}):
-        group = [item for item in plan if item["stage"]["wave"] == wave
-                 and item["action"] == "run"]
-        skipped = [item["stage"]["name"] for item in plan
-                   if item["stage"]["wave"] == wave and item["action"] == "skip"]
-        for name in skipped:
-            timings.append((name, 0.0, "skipped"))
-        if not group:
-            continue
-        try:
-            if len(group) == 1:
-                item = group[0]
-                seconds = _run_stage(item["stage"], args, entries, fps, jobs)
-                timings.append((item["stage"]["name"], seconds, "ok"))
-            else:
-                with ThreadPoolExecutor(max_workers=jobs) as pool:
-                    futures = {pool.submit(_run_stage, item["stage"], args,
-                                           entries, fps, jobs):
-                               item["stage"]["name"] for item in group}
-                    for future in as_completed(futures):
-                        name = futures[future]
-                        seconds = future.result()
-                        timings.append((name, seconds, "ok"))
-        finally:
-            state.save_state(payload)
+    timings = execute_plan(plan, all_stages, args, entries, fps, jobs, payload)
 
     print("\nstage timings")
     for name, seconds, status in sorted(timings, key=lambda row: row[0]):
@@ -468,7 +484,7 @@ def _acquire_lock(name: str) -> Path:
             os.write(fd, payload)
             os.close(fd)
             return path
-        except FileExistsError:
+        except FileExistsError as exc:
             try:
                 existing = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
@@ -476,7 +492,8 @@ def _acquire_lock(name: str) -> Path:
             pid = int(existing.get("pid") or 0)
             if pid and _pid_alive(pid):
                 raise RuntimeError(
-                    f"stage {name} is already running (pid {pid}, lock {path})")
+                    f"stage {name} is already running (pid {pid}, lock {path})"
+                ) from exc
             try:
                 path.unlink()
             except FileNotFoundError:
@@ -496,8 +513,6 @@ def _fresh_outputs(outputs: list[Path], started_ns: int) -> tuple[bool, float | 
     if len(mtimes) != len(outputs):
         return False, None
     newest = max(mtimes)
-    # Filesystems with coarse timestamps may round down; 2 s is far below
-    # the age of a stale marker from a previous run.
     return newest >= (started_ns / 1e9) - 2.0, newest
 
 
@@ -513,7 +528,8 @@ def _run_stage(stage: dict, args, entries: dict, fps: dict, jobs: int) -> float:
     try:
         with log_path.open("w", encoding="utf-8") as log:
             proc = subprocess.run(stage["cmd"], cwd=ROOT, stdout=log,
-                                  stderr=subprocess.STDOUT, text=True)
+                                  stderr=subprocess.STDOUT, text=True,
+                                  check=False)
     finally:
         _release_lock(lock_path)
     seconds = time.monotonic() - started

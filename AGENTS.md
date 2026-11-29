@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Read this file first, then `Docs/User.md` (how to talk to the user) and `Docs/Plan.md` (what we decided and what to build).
+Read this file first, then `Docs/User.md` (how to talk to the user) and `Docs/DESIGN.md` (what we decided and what to build).
 
 ## Core principles
 
@@ -112,5 +112,5 @@ This is a university project: a **static detector for AsyncRAT .NET client paylo
 - End every task with: what changed, what you ran, what passed, what is not tested.
 
 ### 11. Where things live
-- `Docs/Plan.md` — decisions, architecture, build order.
+- `Docs/DESIGN.md` — decisions, architecture, build order.
 - `Docs/User.md` — how to talk to the user, glossary.

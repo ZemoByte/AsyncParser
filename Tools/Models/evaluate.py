@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -21,16 +20,13 @@ from sklearn.metrics import average_precision_score, confusion_matrix, f1_score,
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+import tlsh
 
-import tlsh  # noqa: E402
-
-from Tools.Models.baseline import (  # noqa: E402
+from Tools.Models.baseline import (
     bootstrap_ci, evaluate_holdout, load_split, tlsh_map,
 )
-from Tools.Features.build_matrix import STRUCTURAL_FEATURES  # noqa: E402
-from Tools._label_common import load_final_label  # noqa: E402
+from Tools.Features.build_matrix import STRUCTURAL_FEATURES
+from Tools._label_common import load_final_label
 
 DATA = ROOT / "Data"
 FEATURES = DATA / "Features"
@@ -130,6 +126,11 @@ def knn_predict(train_idx, test_idx, data, hashes):
 
 
 def run_loco(data: dict) -> dict:
+    """Legacy four-model LOCO diagnostic.
+
+    Produces the phase4_results.json shape, which is not used for the final
+    tables; diagnostics.run_loco produced the frozen final LOCO.
+    """
     folds = loco_folds(data, positive_only=False)
     hashes = tlsh_map(DATA)
     conn = sqlite3.connect(f"file:{DATA / 'DataSet.db'}?mode=ro", uri=True)
@@ -288,8 +289,6 @@ def stage2_decision(votes: list[str], nearest_family: str,
         family = confident[0]
         support = families[family]
         if family in {"QuasarRAT", "DcRat"}:
-            # Tiny families need explicit confidence (3+ voters and a close
-            # nearest known sample); otherwise abstain.
             if (support >= 3 and nearest_family == family
                     and distance is not None and distance <= threshold):
                 return family
@@ -319,7 +318,7 @@ def stage2(data: dict) -> dict:
                          "WHERE lbl_sts IN ('verified','verified_other')")}
     conn.close()
     decisions, truths = [], []
-    for sha, status, family, cluster in rows:
+    for sha, _status, family, _cluster in rows:
         evidence = DATA / "Aggregated" / f"{sha}.json"
         votes = []
         if evidence.is_file():

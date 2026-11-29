@@ -5,18 +5,14 @@ from __future__ import annotations
 
 import contextlib
 import io
-import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Clustering import clusterer  # noqa: E402
-from Tools.Models import baseline  # noqa: E402
+from Tools.Clustering import clusterer
+from Tools.Models import baseline
 
 
 class TlshPairTests(unittest.TestCase):

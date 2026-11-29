@@ -3,19 +3,15 @@
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from pe_fixtures import make_pe  # noqa: E402
-from Tools import _carver_common  # noqa: E402
-from Tools.Labeling import labeler  # noqa: E402
-from Tools._pe import is_dotnet, is_dotnet_bytes  # noqa: E402
+from pe_fixtures import make_pe
+from Tools import _carver_common
+from Tools.Labeling import labeler
+from Tools._pe import is_dotnet, is_dotnet_bytes
 
 
 class PeParserTests(unittest.TestCase):

@@ -41,19 +41,25 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
    (TypeRef, MemberRef, AssemblyRef, ImplMap, ImportTable); capability
    features; TLSH; cluster-aware evaluation; related .NET malware work.
 3. **Data and labels.** 1,824 rows / 1,228 clusters; seven voters; aggregator;
-   independent static review (partial, not gold); Hassan 2023 holdout;
-   label-quality audit; gold 30/0; gate definitions and failure.
-4. **Methods.** Capability vocabulary; P1 feature policy; cluster split;
+   independent static review (30/30, not gold) plus final FlareVM
+   confirmation (17/17: 16 confirmed, 0 refuted, 1 uncertain); Hassan 2023
+   holdout; label-quality audit; gold 30/0; gate definitions and failure.
+4. **Methods.** Capability vocabulary; feature policy; cluster split;
    Stage 1/Stage 2 gates; LightGBM and TLSH kNN; grouped OOF thresholds;
    matched-recall sensitivity; mixed LOCO; cluster bootstrap CIs; abstention;
-   error analysis; static CLI.
+   error analysis; static CLI; Path B frozen-data diagnostics (nested
+   grouped CV, six model families, learning curve, validation-only
+   calibration, weak-label external check, explainability, abstention);
+   extension track: static CIL opcode profile, similarity retrieval, cluster
+   projection and feature-to-behaviour mapping (`Docs/RE_SIMILARITY.md`).
 5. **Results.** Test F1/PR/ROC; holdout FPR at 0.5 and the failed matched-95
    calibration; LOCO; D1 cap and P1 policy ablations; random-split leak gap;
-   Stage 2 eligibility; label audit; CLI parity; D2 preview (not run).
+   Stage 2 eligibility; label audit; CLI parity; Hassan 70/30 ablation preview (not run).
 6. **Discussion and limitations.** Dominant 89-row cluster, 52 AsyncRAT
    clusters, 32 test positives, degenerate train split, threshold transfer,
-   tiny obfuscated subset, partial independent review, no human gold.
-7. **Conclusion and future work.** Freeze at the measured ceiling; D2 is a
+   tiny obfuscated subset, independent static review (30/30), final FlareVM
+   confirmation (17/17; `49494f29` uncertain, no retry), no human gold.
+7. **Conclusion and future work.** Freeze at the measured ceiling; Hassan 70/30 ablation is a
    separate, unapproved ablation; a targeted independent-cluster campaign
    would be needed before any detector claim; no other-family model exists.
 
@@ -61,13 +67,13 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
 
 | chapter | evidence |
 |---|---|
-| 1 | `Docs/FINAL_RESULTS.md` §§1, 10; `Docs/CLAIMS.md` |
-| 2 | `Docs/Plan.md`; `Docs/papers/hassan2023/` |
+| 1 | `Docs/results.md` §§1, 10; `Docs/THESIS_OUTLINE.md` |
+| 2 | `Docs/DESIGN.md`; Hassan et al. 2023 citation |
 | 3 | `Data/Audit/label_quality.json`; `Docs/limitations.md`; `Docs/GOLD_AUDIT.md` |
-| 4 | `Tools/Models/fixup_eval.py`; `Tools/Features/build_matrix.py`; `Docs/REPRODUCE.md` |
-| 5 | `Data/Features/fixup_results.json`; `Docs/figures/*.csv`; `Docs/THESIS_FIGURES.md` |
+| 4 | `Tools/Models/diagnostics.py`; `Tools/Features/build_matrix.py`; `Docs/REPRODUCE.md` |
+| 5 | `Data/Features/diagnostics_results.json`; `Docs/figures/*.csv`; `Docs/THESIS_OUTLINE.md` |
 | 6 | `Docs/limitations.md`; `Data/Audit/error_analysis.json` |
-| 7 | `Docs/D2_DECISION.md`; `Docs/D2_PREVIEW.md`; `Docs/CLI.md` |
+| 7 | `Docs/ROADMAP.md`; `Docs/CLI.md` |
 
 ## What can and cannot be claimed
 
@@ -82,10 +88,14 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
 | A Stage 2 family model is ready | **Not supported** — only AsyncRAT/XWorm, n=29 |
 | The CLI is a validated detector | **Not supported** — prototype; NOT VALIDATED |
 | Gold is ground truth | **Not supported** — 0/30 filled |
+| One model family is best | **Not supported** — six families, all F1 CIs overlap at n=32 |
+| CIL opcode features improve on capability features | **Not supported** — ablation .903/.918 vs .921, CIs overlap |
 
 ## Figures
 
 Figures are frozen-data CSVs under `Docs/figures/` (matplotlib not installed)
-and the captions/tables in `Docs/THESIS_FIGURES.md`. Every caption is marked
-**DIAGNOSTIC ONLY — gate FAIL**; D2 is labeled “not run” and the CLI
-“prototype.”
+and the captions/tables in `Docs/THESIS_OUTLINE.md`. Every caption is marked
+**DIAGNOSTIC ONLY — gate FAIL**; Hassan 70/30 ablation is labeled “not run”
+and the CLI “prototype.” The full figure/table index, including the Path B
+D/F and E1–E4 outputs, is `Docs/THESIS_FIGURES.md`; the reverse-engineering
+track is written up in `Docs/RE_SIMILARITY.md`.

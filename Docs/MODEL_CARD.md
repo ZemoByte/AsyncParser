@@ -55,7 +55,7 @@ Dominant 89-row AsyncRAT cluster (57.8%); 52 AsyncRAT clusters; 32 test
 positives; degenerate train split (60.1%); tiny obfuscated subset (4
 positives); label audit is not ground truth; no human gold; no real-world
 claim. The matched-95 calibration failed to transfer: capability flagged
-0/565 at 78.1% actual recall; **this is not a result**. D2/WS3 is not run.
+0/565 at 78.1% actual recall; **this is not a result**. Hassan 70/30 ablation is not run.
 
 ## Prototype CLI
 
@@ -72,10 +72,10 @@ untracked. No network or API use in this run.
 ## Reproduction
 
 ```bash
-python3 Tools/Models/fixup_eval.py
+python3 Tools/Models/diagnostics.py
 python3 Tools/Audit/label_quality.py
 python3 Tools/Audit/error_analysis.py
 ```
 
-Seed 42; grouped OOF by cluster; see `Docs/FINAL_RESULTS.md` for the run id and
+Seed 42; grouped OOF by cluster; see `Docs/results.md` for the run id and
 script hash.

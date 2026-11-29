@@ -2,11 +2,9 @@
 """Cluster .NET payload samples by TLSH distance and shared config keys."""
 
 from __future__ import annotations
+from Tools._common import sha256_file, write_json
 
 import argparse
-import hashlib
-import json
-import os
 import sys
 from pathlib import Path
 
@@ -14,9 +12,7 @@ import tlsh
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-from Tools._label_common import load_final_label  # noqa: E402
+from Tools._label_common import load_final_label
 
 DEFAULT_SAMPLES = ROOT / "Samples"
 DEFAULT_LABELS = ROOT / "Data" / "Labels"
@@ -25,19 +21,8 @@ TLSH_THRESHOLD = 100
 TLSH_MIN_BYTES = 256
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
-def write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
 
 
 def write_marker(directory: Path) -> None:
@@ -194,10 +179,8 @@ def main() -> int:
     shas = [sha for _cn, sha, _p in sample_list]
     for i, a in enumerate(shas):
         for b in shas[i + 1:]:
-            # Partition: never union .NET with non-.NET
             if is_dotnet_map[a] != is_dotnet_map[b]:
                 continue
-            # Family guard: never union two samples with known differing families
             if families[a] and families[b] and families[a] != families[b]:
                 continue
             tls_match = tls_pair_match(a, b, hashes, threshold)
@@ -210,7 +193,6 @@ def main() -> int:
                 if ra != rb:
                     fam_a = {families[m] for m in shas if find(m) == ra and families[m]}
                     fam_b = {families[m] for m in shas if find(m) == rb and families[m]}
-                    # Bridge guard: do not merge two components with differing known families
                     if fam_a and fam_b and not (fam_a & fam_b):
                         continue
                     union(a, b)

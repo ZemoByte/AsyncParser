@@ -8,15 +8,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
 import dnfile
 
 import json
 
-from Tools._versions import CARVER_SCHEMA_VERSION  # noqa: E402
-from Tools.Pipeline.reuse import can_reuse, output_version  # noqa: E402
+from Tools._versions import CARVER_SCHEMA_VERSION
+from Tools.Pipeline.reuse import can_reuse, output_version
 from Tools._carver_common import is_dotnet, iter_samples, sha256_file, write_json, write_marker
 
 SCRIPT_DIR = Path(__file__).resolve().parent

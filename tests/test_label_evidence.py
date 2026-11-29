@@ -9,24 +9,20 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools._label_common import (  # noqa: E402
+from Tools._label_common import (
     canonical_family,
     lineage_only_verified,
     load_final_label,
     load_gold_labels,
 )
-from Tools.Aggregator.aggregator import aggregate, apply_gold_override  # noqa: E402
-from Tools.Clustering import clusterer  # noqa: E402
-from Tools.Importer.importer import (  # noqa: E402
+from Tools.Aggregator.aggregator import aggregate, apply_gold_override
+from Tools.Clustering import clusterer
+from Tools.Importer.importer import (
     collect_markers,
     ensure_evidence_table,
     gold_flags,
@@ -35,9 +31,9 @@ from Tools.Importer.importer import (  # noqa: E402
     target_class_for_row,
     upsert_evidence,
 )
-from Tools.Voters.Elastic.elastic_voter import families_for_rules  # noqa: E402
-from Tools.Voters.MalwareBazaar.mb_voter import families_from_tokens  # noqa: E402
-from Tools.Voters.YARAify.yaraify_voter import families_for_names  # noqa: E402
+from Tools.Voters.Elastic.elastic_voter import families_for_rules
+from Tools.Voters.MalwareBazaar.mb_voter import families_from_tokens
+from Tools.Voters.YARAify.yaraify_voter import families_for_names
 
 
 def ev(source="voter", group="g1", verdict="AsyncRAT", strength="strong",
@@ -182,7 +178,6 @@ class AggregatorTests(unittest.TestCase):
         self.assertEqual(result["lbl_src"], "parser_only")
 
     def test_rule10_gold_is_stub(self):
-        # No gold file exists yet; the aggregator must not invent an override.
         fields = label()
         fields["is_gold"] = 1
         fields["gold_fam"] = "AsyncRAT"
@@ -279,7 +274,7 @@ class ImporterTests(unittest.TestCase):
             for source in ("rat_king_parser", "own_yara", "elastic", "malpedia",
                            "malwarebazaar", "detect_it_easy", "yaraify"):
                 (root / "Evidence" / f".{source}.done").write_text("done")
-            collect_markers(root)  # must not raise on the empty OtherMalwares folder
+            collect_markers(root)
 
     def test_read_evidence_and_coverage(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -297,7 +292,6 @@ class ImporterTests(unittest.TestCase):
                     "fields": ev(source=source, group=f"yara:{source}"),
                 }
                 (source_dir / f"{source}.json").write_text(json.dumps(payload))
-            # read_evidence lives in the aggregator, not the importer.
             from Tools.Aggregator.aggregator import read_evidence as read_agg
             rows = read_agg(root, sha)
             self.assertEqual(len(rows), 7)

@@ -3,30 +3,34 @@
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-import joblib
+import json
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
+from Tools.Models import export_model
 
-from Tools.Models import export_model  # noqa: E402
+
+class FakeBooster:
+    def save_model(self, path):
+        Path(path).write_text("tree\n")
 
 
 class FakeModel:
+    def __init__(self):
+        self.booster_ = FakeBooster()
+
     def predict_proba(self, X):
         return [[0.2, 0.8]]
 
 
 class ExportModelTests(unittest.TestCase):
-    def test_save_artifact_metadata_and_reload(self):
+    def test_save_native_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "capability.joblib"
-            payload = export_model.save_artifact(path, FakeModel(), {
+            base = Path(directory) / "capability"
+            manifest = export_model.save_native(base, FakeModel(), {
                 "vocab_size": 3,
                 "feature_names": ["a", "b", "c"],
                 "threshold": 0.559,
@@ -35,12 +39,11 @@ class ExportModelTests(unittest.TestCase):
                 "script_sha256": "6598bfce",
                 "feature_policy": "capability",
             })
-            loaded = joblib.load(path)
-        self.assertEqual(payload["model"].__class__, FakeModel)
-        self.assertEqual(loaded["vocab_size"], 3)
+            loaded = json.loads(base.with_suffix(".json").read_text())
+        self.assertEqual(manifest["vocab_size"], 3)
         self.assertEqual(loaded["threshold"], 0.559)
         self.assertEqual(loaded["feature_policy"], "capability")
-        self.assertIn("model", loaded)
+        self.assertEqual(loaded["model_file"], "capability.txt")
 
 
 if __name__ == "__main__":
