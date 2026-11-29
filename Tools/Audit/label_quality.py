@@ -10,17 +10,13 @@ import csv
 import datetime
 import json
 import sqlite3
-import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import load_final_label  # noqa: E402
+from Tools._label_common import load_final_label
 
 DATA = ROOT / "Data"
 HEADER = "Automated label-quality audit (not a gold audit)"
@@ -191,7 +187,6 @@ def summarize(rows: list[tuple], evidence: list[tuple]) -> dict:
         for item in entries:
             pair_counts.update(item.get("family_pairs", {}))
         classes[status]["top_pairs"] = dict(pair_counts.most_common(10))
-    return classes
     return classes
 
 

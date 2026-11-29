@@ -5,16 +5,12 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Audit import reference_only  # noqa: E402
+from Tools.Audit import reference_only
 
 
 def make_label(root: Path, sha: str, status: str, config=None,

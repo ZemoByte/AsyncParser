@@ -3,18 +3,15 @@
 
 from __future__ import annotations
 
-import json
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Voters.DIE import die_voter  # noqa: E402
+from Tools.Voters.DIE import die_voter
 
 
 class DieWorkerTests(unittest.TestCase):

@@ -4,19 +4,15 @@
 from __future__ import annotations
 
 import sqlite3
-import sys
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
+from contextlib import redirect_stdout
+from io import StringIO
+import tempfile
 
-from contextlib import redirect_stdout  # noqa: E402
-from io import StringIO  # noqa: E402
-import tempfile  # noqa: E402
-
-from Tools.MBDownloader.mb_downloader import (  # noqa: E402
+from Tools.MBDownloader.mb_downloader import (
     backfill_signature,
     check_ledger,
     composite_tag,

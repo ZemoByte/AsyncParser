@@ -43,17 +43,17 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
 3. **Data and labels.** 1,824 rows / 1,228 clusters; seven voters; aggregator;
    independent static review (partial, not gold); Hassan 2023 holdout;
    label-quality audit; gold 30/0; gate definitions and failure.
-4. **Methods.** Capability vocabulary; P1 feature policy; cluster split;
+4. **Methods.** Capability vocabulary; feature policy; cluster split;
    Stage 1/Stage 2 gates; LightGBM and TLSH kNN; grouped OOF thresholds;
    matched-recall sensitivity; mixed LOCO; cluster bootstrap CIs; abstention;
    error analysis; static CLI.
 5. **Results.** Test F1/PR/ROC; holdout FPR at 0.5 and the failed matched-95
    calibration; LOCO; D1 cap and P1 policy ablations; random-split leak gap;
-   Stage 2 eligibility; label audit; CLI parity; D2 preview (not run).
+   Stage 2 eligibility; label audit; CLI parity; Hassan 70/30 ablation preview (not run).
 6. **Discussion and limitations.** Dominant 89-row cluster, 52 AsyncRAT
    clusters, 32 test positives, degenerate train split, threshold transfer,
    tiny obfuscated subset, partial independent review, no human gold.
-7. **Conclusion and future work.** Freeze at the measured ceiling; D2 is a
+7. **Conclusion and future work.** Freeze at the measured ceiling; Hassan 70/30 ablation is a
    separate, unapproved ablation; a targeted independent-cluster campaign
    would be needed before any detector claim; no other-family model exists.
 
@@ -61,13 +61,13 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
 
 | chapter | evidence |
 |---|---|
-| 1 | `Docs/FINAL_RESULTS.md` §§1, 10; `Docs/CLAIMS.md` |
-| 2 | `Docs/Plan.md`; `Docs/papers/hassan2023/` |
+| 1 | `Docs/results.md` §§1, 10; `Docs/THESIS_OUTLINE.md` |
+| 2 | `Docs/DESIGN.md`; Hassan et al. 2023 citation |
 | 3 | `Data/Audit/label_quality.json`; `Docs/limitations.md`; `Docs/GOLD_AUDIT.md` |
-| 4 | `Tools/Models/fixup_eval.py`; `Tools/Features/build_matrix.py`; `Docs/REPRODUCE.md` |
-| 5 | `Data/Features/fixup_results.json`; `Docs/figures/*.csv`; `Docs/THESIS_FIGURES.md` |
+| 4 | `Tools/Models/diagnostics.py`; `Tools/Features/build_matrix.py`; `Docs/REPRODUCE.md` |
+| 5 | `Data/Features/diagnostics_results.json`; `Docs/figures/*.csv`; `Docs/THESIS_OUTLINE.md` |
 | 6 | `Docs/limitations.md`; `Data/Audit/error_analysis.json` |
-| 7 | `Docs/D2_DECISION.md`; `Docs/D2_PREVIEW.md`; `Docs/CLI.md` |
+| 7 | `Docs/ROADMAP.md`; `Docs/CLI.md` |
 
 ## What can and cannot be claimed
 
@@ -86,6 +86,6 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
 ## Figures
 
 Figures are frozen-data CSVs under `Docs/figures/` (matplotlib not installed)
-and the captions/tables in `Docs/THESIS_FIGURES.md`. Every caption is marked
-**DIAGNOSTIC ONLY — gate FAIL**; D2 is labeled “not run” and the CLI
+and the captions/tables in `Docs/THESIS_OUTLINE.md`. Every caption is marked
+**DIAGNOSTIC ONLY — gate FAIL**; Hassan 70/30 ablation is labeled “not run” and the CLI
 “prototype.”

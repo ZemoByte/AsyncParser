@@ -9,17 +9,10 @@ import unittest
 import zipfile
 from pathlib import Path
 
-import sys
+import tlsh
 
-REPO = Path(__file__).resolve().parents[1]
-for path in (REPO, REPO / "Tools" / "Voters"):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
-
-import tlsh  # noqa: E402
-
-from Tools.MBDownloader import mb_downloader as mb  # noqa: E402
-from Tools.Voters.YARAify import yaraify_voter  # noqa: E402
+from Tools.MBDownloader import mb_downloader as mb
+from Tools.Voters.YARAify import yaraify_voter
 
 HEADER = ('# "first_seen_utc","sha256_hash","md5_hash","sha1_hash","reporter",'
           '"file_name","file_type_guess","mime_type","signature","clamav",'

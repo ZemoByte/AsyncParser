@@ -9,7 +9,6 @@ from __future__ import annotations
 import datetime
 import json
 import sqlite3
-import sys
 from collections import Counter
 from pathlib import Path
 
@@ -18,10 +17,7 @@ import tlsh
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools.Models import baseline, fixup_eval  # noqa: E402
+from Tools.Models import baseline, diagnostics
 
 DATA = ROOT / "Data"
 FEATURES = DATA / "Features"
@@ -83,12 +79,12 @@ def top_features(model, X, row_index: int, names: list[str], count: int = 5):
 
 
 def main() -> int:
-    result_json = json.loads((FEATURES / "fixup_results.json").read_text())
-    all_data = fixup_eval.load_all()
+    result_json = json.loads((FEATURES / "diagnostics_results.json").read_text())
+    all_data = diagnostics.load_all()
     full = all_data["full"]
     train, test = full["train"], full["test"]
     rows = db_rows()
-    families = fixup_eval.family_map()
+    families = diagnostics.family_map()
     hashes = baseline.tlsh_map(DATA)
     train_shas = [str(sha) for sha in train["sha256"]]
     feature_names = json.loads(
@@ -96,15 +92,15 @@ def main() -> int:
     vocab = train["vocab_size"]
     names = feature_names[:vocab]
 
-    model = fixup_eval.make_model()
-    X_train = fixup_eval.matrix_from_data(train, "capability")
-    X_test = fixup_eval.matrix_from_data(test, "capability")
+    model = diagnostics.make_model()
+    X_train = diagnostics.matrix_from_data(train, "capability")
+    X_test = diagnostics.matrix_from_data(test, "capability")
     model.fit(X_train, train["y"])
     test_scores = model.predict_proba(X_test)[:, 1]
     thr95 = result_json["test"]["thresholds_recall95"]["f_capability_uncapped"]
     thr_f1 = result_json["test"]["thresholds"]["f_capability_uncapped"]
-    pred95 = fixup_eval.apply_threshold(test_scores, thr95)
-    pred_f1 = fixup_eval.apply_threshold(test_scores, thr_f1)
+    pred95 = diagnostics.apply_threshold(test_scores, thr95)
+    pred_f1 = diagnostics.apply_threshold(test_scores, thr_f1)
 
     def error_entry(index: int, score: float, pred: int) -> dict:
         sha = str(test["sha256"][index])
@@ -137,7 +133,6 @@ def main() -> int:
         if int(label) == 1 and pred_opt == 0:
             errors_f1["false_negative"].append(error_entry(index, score, pred_opt))
 
-    # LOCO misses at the matched 95% threshold.
     loco_misses = []
     for scope in ("loco_verified", "loco_positive"):
         per_fold = result_json[scope]["models"]["f_capability"]["per_fold"]
@@ -167,7 +162,6 @@ def main() -> int:
                 "members": nearest_entries,
             })
 
-    # The 2.1d F1-threshold misses (the 3/5 singletons cited in the brief).
     f1_misses = []
     backup_path = DATA / "Audit" / "fixup_results.before_matched.json"
     if backup_path.is_file():
@@ -200,8 +194,6 @@ def main() -> int:
                     "members": nearest_entries,
                 })
 
-    # The old 2.1c positive-only misses (3 verified / 5 positive), for the
-    # historical comparison requested in the brief.
     legacy_misses = []
     legacy_path = DATA / "Audit" / "fixup_results.before_methodfix.json"
     if legacy_path.is_file():
@@ -231,8 +223,7 @@ def main() -> int:
                     "members": nearest_entries,
                 })
 
-    # Stage 2 confusion rows.
-    table = fixup_eval.stage2_eligibility()
+    table = diagnostics.stage2_eligibility()
     eligible = sorted(name for name, item in table.items() if item["eligible"])
     labels = {name: index for index, name in enumerate(eligible)}
     test_mask = np.asarray([families.get(str(sha)) in eligible
@@ -243,7 +234,7 @@ def main() -> int:
                           for sha in train["sha256"][train_mask]])
     y_test = np.asarray([labels[families[str(sha)]]
                          for sha in test["sha256"][test_mask]])
-    stage_model = fixup_eval.make_model()
+    stage_model = diagnostics.make_model()
     stage_model.fit(
         train["X"][train_mask][:, :train["vocab_size"]].astype(np.float32),
         y_train)
@@ -268,13 +259,12 @@ def main() -> int:
             "is_00fe40a8": str(cluster).startswith("00fe40a8"),
         })
 
-    # Holdout false positives at the matched capability threshold.
-    holdout_matrix = fixup_eval.holdout_features(
+    holdout_matrix = diagnostics.holdout_features(
         "capability", all_data["policy"]["names"])
-    holdout_model = fixup_eval.make_model()
+    holdout_model = diagnostics.make_model()
     holdout_model.fit(X_train, train["y"])
     holdout_scores = holdout_model.predict_proba(holdout_matrix)[:, 1]
-    holdout_pred = fixup_eval.apply_threshold(holdout_scores, thr95)
+    holdout_pred = diagnostics.apply_threshold(holdout_scores, thr95)
     holdout_shas = baseline.holdout_shas(DATA)
     holdout_fp = []
     for sha, score, pred in zip(holdout_shas, holdout_scores, holdout_pred):
@@ -289,7 +279,6 @@ def main() -> int:
             "kind": meta.get("kind", ""),
         })
 
-    # Obfuscated test positives.
     obf_test = []
     for sha, label, score, pred in zip(test["sha256"], test["y"],
                                        test_scores, pred95):

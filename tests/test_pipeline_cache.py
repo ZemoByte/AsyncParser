@@ -15,9 +15,6 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
 from Tools.Pipeline import run, state
 from Tools.Pipeline.reuse import can_reuse, output_version, schema_shift_message
 from Tools._versions import LABEL_SCHEMA_VERSION

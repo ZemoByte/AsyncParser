@@ -96,7 +96,7 @@ from the full CSV export, selected by signature and TLSH distance:
 
 ```bash
 python3 Tools/MBDownloader/mb_downloader.py \
-  --from-export /tmp/opencode/mb_full.csv.zip \
+  --from-export Data/_staging/mb_full.csv.zip \
   --batch 1 --per-year 50 --years 2020-2026 \
   --tlsh-threshold 100 --limit 350 --rate 10
 ```
@@ -128,7 +128,7 @@ reported by `Tools/Report/dataset_report.py` and
 ## What is in git
 
 Tracked: `Tools/**/*.py`, `tests/**`, `Docs/**/*.md` (including
-`Docs/papers/`), `requirements.txt`, `.gitignore`, `AGENTS.md`,
+`Hassan et al. 2023 (citation)`), `requirements.txt`, `.gitignore`, `AGENTS.md`,
 `Data/BenignSources.csv`, `Data/Gold/gold.csv`, the four dataset DBs
 (`DataSet.db`, `AsyncRAT.db`, `Benign.db`, `OtherMalwares.db`) and the
 append-only `Tools/MBDownloader/samples.db`.
@@ -201,7 +201,7 @@ python3 Tools/Features/build_matrix.py --feature-policy policy \
 
 # Diagnose: grouped OOF threshold, cap, baselines, random-split leak check,
 # mixed LOCO at 0.5 and at fold thresholds, Stage 2
-python3 Tools/Models/fixup_eval.py
+python3 Tools/Models/diagnostics.py
 
 # Automated label-quality audit (read-only; not a gold audit)
 python3 Tools/Audit/label_quality.py
@@ -210,7 +210,7 @@ python3 Tools/Audit/label_quality.py
 python3 Tools/Audit/error_analysis.py
 ```
 
-`fixup_eval.py` writes `Data/Features/fixup_results.json` with
+`diagnostics.py` writes `Data/Features/diagnostics_results.json` with
 `generated_at`, `script_sha256`, `run_id`, `oof_folds=5` and
 `threshold_source=train_oof_groupkfold`. The F1-optimal OOF threshold is a
 sensitivity column; the primary external comparison is the fixed 0.5
@@ -218,7 +218,7 @@ probability reference plus PR/ROC. The matched-95 target failed to transfer and
 is sensitivity only; the in-sample threshold is overfit sensitivity. LOCO is
 mixed (positive + round-robin benign clusters), primary at 0.5. The cap is train-only
 and diagnostic; the random stratified run is leaky and labelled as such. The
-70/30 Hassan partition (D2) is **not** run. The external FPR remains the full
+70/30 Hassan partition (Hassan 70/30 ablation) is **not** run. The external FPR remains the full
 565-row `clrheader2023` holdout. `label_quality.py` writes
 `Data/Audit/label_quality.json`; it is an automated audit, not human gold.
 
@@ -238,13 +238,13 @@ output starts with the NOT VALIDATED banner. See `Docs/CLI.md`.
 
 ## Portable bundle
 
-See `Docs/BUNDLE.md` and `Docs/HOST_SETUP.md` for the CPU-only final bundle `/tmp/opencode/asyncparser_bundle_final.tar.gz` and smoke commands; see `Docs/THESIS_OUTLINE.md` / `Docs/THESIS_FIGURES.md` / `Docs/FINAL_AUDIT.md` for the thesis package and final audit.
+See `README.md` and `README.md` for the CPU-only final bundle `the portable bundle` and smoke commands; see `Docs/THESIS_OUTLINE.md` / `Docs/THESIS_OUTLINE.md` / `README.md` for the thesis package and final audit.
 
 ## Family queue (non-AsyncRAT forks)
 
 ```bash
 python3 Tools/MBDownloader/mb_downloader.py \
-  --family-queue /tmp/opencode/mb_full.csv.zip \
+  --family-queue Data/_staging/mb_full.csv.zip \
   --families Tools/MBDownloader/families.json \
   --family-target 50 --tlsh-threshold 100 --rate 5
 ```
@@ -256,7 +256,7 @@ listed in `Docs/FAMILY_TREE.md`.
 
 ```bash
 python3 Tools/MBDownloader/mb_downloader.py \
-  --backfill-export /tmp/opencode/mb_full.csv.zip
+  --backfill-export Data/_staging/mb_full.csv.zip
 ```
 
 ## Gold review sheet

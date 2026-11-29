@@ -1,25 +1,22 @@
 #!/usr/bin/env python3
 """Aggregate independent label evidence into a final label.
 
-Implements Docs/Plan.md section 4 rules 1-10.  The pure `aggregate()` function
+Implements Docs/DESIGN.md section 4 rules 1-10.  The pure `aggregate()` function
 is used by the tests; `main()` only handles files and markers.
 """
 
 from __future__ import annotations
+from Tools._common import write_json
 
 import argparse
 import json
 import os
-import sys
 from collections import Counter
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import (  # noqa: E402
+from Tools._label_common import (
     FAMILY_VERDICTS,
     LABEL_STATUSES,
     STRENGTHS,
@@ -33,11 +30,6 @@ REQUIRED_VOTERS = ("rat_king_parser", "own_yara", "elastic", "malpedia",
                    "malwarebazaar", "detect_it_easy", "yaraify")
 
 
-def write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
 
 
 def read_evidence(evidence_dir: Path, sha256: str) -> list[dict]:
@@ -115,17 +107,14 @@ def aggregate(label_fields: dict, evidence_rows: list[dict],
         "contradiction_min_strength": contradiction_min_strength,
     }
 
-    # Rule 8: benign rows are hand-supplied and pass through.
     if status == "benign":
         return {"lbl_sts": "benign", "sug_fam": "Benign",
                 "lbl_src": "hand_benign", "lbl_reason": reason}
 
-    # Rule 9: reference archives pass through.
     if status == "reference_only":
         return {"lbl_sts": "reference_only", "sug_fam": suggested,
                 "lbl_src": "parser_only", "lbl_reason": reason}
 
-    # Rule 1: no CLR header, regardless of votes.
     if not is_dotnet:
         return {"lbl_sts": "rejected_non_dotnet", "sug_fam": "",
                 "lbl_src": "auto_aggregator", "lbl_reason": reason}
@@ -135,8 +124,6 @@ def aggregate(label_fields: dict, evidence_rows: list[dict],
     for vote in positives:
         group_families.setdefault(vote["independence_group"], set()).add(vote["verdict"])
 
-    # Count independent groups per family.  A group contributes only when it
-    # names exactly one family and has at least one strong/medium vote.
     group_support: dict[str, set[str]] = {}
     for group, families in group_families.items():
         if len(families) != 1:
@@ -148,11 +135,6 @@ def aggregate(label_fields: dict, evidence_rows: list[dict],
                for vote in positives):
             group_support.setdefault(family, set()).add(group)
 
-    # Rule 6: contradiction is any family disagreement at or above the
-    # configured strength.  Absence (no_match) is not a contradiction.
-    # Lineage votes (own YARA/Elastic/Malpedia AsyncRAT) support AsyncRAT but
-    # must not contradict a family-specific fork vote.  Only family-scoped
-    # votes can contradict or promote a non-AsyncRAT family.
     family_positives = [vote for vote in positives if vote["scope"] != "lineage"]
     family_group_support: dict[str, set[str]] = {}
     for vote in family_positives:
@@ -176,8 +158,6 @@ def aggregate(label_fields: dict, evidence_rows: list[dict],
         non_async = sorted(family for family in threshold_families
                            if family != "AsyncRAT")
         if "AsyncRAT" in threshold_families and len(non_async) == 1:
-            # Own-YARA matches AsyncRAT-derived forks; keep the fork family
-            # as the suggestion so the clusterer partitions it correctly.
             suggested_family = non_async[0]
         else:
             best = sorted(
@@ -193,9 +173,6 @@ def aggregate(label_fields: dict, evidence_rows: list[dict],
         return {"lbl_sts": "review", "sug_fam": suggested_family,
                 "lbl_src": "auto_aggregator", "lbl_reason": reason}
 
-    # Rule 4: verified AsyncRAT needs two independent groups, and no
-    # strong/medium vote may name another family (forks must not train as
-    # AsyncRAT).
     non_async_named = {
         vote["verdict"] for vote in positives
         if vote["verdict"] != "AsyncRAT"
@@ -209,8 +186,6 @@ def aggregate(label_fields: dict, evidence_rows: list[dict],
         return {"lbl_sts": "verified", "sug_fam": "",
                 "lbl_src": "auto_aggregator", "lbl_reason": reason}
 
-    # Rule 5: verified_other needs two family-scoped groups for one non-AsyncRAT
-    # family.  Lineage AsyncRAT votes do not count for or against it.
     other = [
         (family, groups) for family, groups in family_group_support.items()
         if family != "AsyncRAT" and len(groups) >= 2
@@ -220,18 +195,14 @@ def aggregate(label_fields: dict, evidence_rows: list[dict],
         return {"lbl_sts": "verified_other", "sug_fam": family,
                 "lbl_src": "auto_aggregator", "lbl_reason": reason}
     if len(other) > 1:
-        # Defensive: a strong disagreement should already be a contradiction.
         reason["contradictions"] = [sorted(family for family, _ in other)]
         return {"lbl_sts": "review", "sug_fam": sorted(family for family, _ in other)[0],
                 "lbl_src": "auto_aggregator", "lbl_reason": reason}
 
-    # Rule 7: one strong/medium group, weak-only, or nothing.
     if len(group_support) == 1:
         family = next(iter(group_support))
         return {"lbl_sts": "unverified", "sug_fam": family,
                 "lbl_src": "auto_aggregator", "lbl_reason": reason}
-    # A lineage AsyncRAT group plus one family-scoped fork group is not a
-    # contradiction; keep the fork as the suggested family for partitioning.
     non_async = [family for family in group_support if family != "AsyncRAT"]
     if len(non_async) == 1:
         return {"lbl_sts": "unverified", "sug_fam": non_async[0],

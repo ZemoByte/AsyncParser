@@ -5,19 +5,16 @@ Only this tool writes to Data/DataSet.db and the three class databases.
 """
 
 from __future__ import annotations
+from Tools._common import ensure_column, read_json
 
 import json
 import os
 import sqlite3
-import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import (  # noqa: E402
+from Tools._label_common import (
     FAMILY_VERDICTS,
     STRENGTHS,
     canonical_family,
@@ -135,11 +132,6 @@ def sqlite_type(value) -> str:
     return "TEXT"
 
 
-def ensure_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
-    columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
-    if column not in columns:
-        conn.execute(f'ALTER TABLE {table} ADD COLUMN "{column}" {definition}')
-        conn.commit()
 
 
 def ensure_table(conn: sqlite3.Connection, table: str, base_columns: dict[str, str]) -> None:
@@ -241,20 +233,6 @@ def read_evidence_rows(evidence_dir: Path, active_shas: set[str]) -> list[dict]:
     return rows
 
 
-def read_json(path: Path) -> dict:
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"invalid JSON in {path}: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise RuntimeError(f"JSON in {path} is not an object")
-    if payload.get("schema_version", 1) > SUPPORTED_SCHEMA_VERSION:
-        raise RuntimeError(f"unsupported schema_version in {path}: {payload.get('schema_version')}")
-    if "sha256" not in payload or "fields" not in payload or not isinstance(payload["fields"], dict):
-        raise RuntimeError(f"missing sha256 or fields in {path}")
-    if path.stem != str(payload["sha256"]):
-        raise RuntimeError(f"filename does not match sha256 in {path}")
-    return payload
 
 
 def collect_markers(data_dir: Path = DATA_DIR) -> None:
@@ -284,8 +262,6 @@ def collect_markers(data_dir: Path = DATA_DIR) -> None:
                       data_dir / "Benign"):
         if not class_dir.is_dir():
             continue
-        # An empty class folder (for example OtherMalwares with no promoted
-        # rows yet) must not block the importer.
         if not any(path.is_file() for path in class_dir.rglob("*")):
             continue
         for tool in TOOLS:
@@ -318,8 +294,6 @@ def main() -> int:
         if sha256 in labels:
             raise RuntimeError(f"duplicate label JSON for {sha256}")
         labels[sha256] = payload
-        # Hand-supplied samples (for example benign .NET files) are not in the
-        # download ledger, but their label JSON is the authoritative input.
         samples.setdefault(sha256, {
             "tag": str(payload["fields"].get("sug_fam") or "Benign"),
             "secondary_tag": "", "api_tags": "", "tag_rule": "",
@@ -327,7 +301,6 @@ def main() -> int:
             "status": "success",
         })
 
-    # Final labels: the aggregator overrides the parser label when present.
     for sha256 in list(labels):
         labels[sha256] = {"fields": load_final_label(sha256, DATA_DIR)}
 
@@ -384,7 +357,6 @@ def main() -> int:
                 raise RuntimeError(f"split JSON for unknown sample: {sha256}")
             splits[sha256] = payload["fields"]
 
-    # Read cluster assignments (mandatory)
     clusters: dict[str, str] = {}
     clusters_dir = DATA_DIR / "Clusters"
     if not (clusters_dir / ".done").is_file():
@@ -487,8 +459,6 @@ def main() -> int:
     conn_dataset = sqlite3.connect(dataset_path)
     try:
         ensure_table(conn_dataset, "dataset", dataset_columns)
-        # Preserve split assignments across importer reruns.  A later split
-        # tool owns the value; the importer must not erase it.
         existing_splits = dict(conn_dataset.execute("SELECT sha256, split FROM dataset"))
         existing_temporal = dict(
             conn_dataset.execute("SELECT sha256, split_temporal FROM dataset")
@@ -508,8 +478,6 @@ def main() -> int:
                 label = labels[sha256]["fields"]
             label["sug_fam"] = canonical_family(label.get("sug_fam", ""))
             is_gold, gold_fam = gold_flags(gold_labels.get(sha256))
-            # Gold rows stay in DataSet.db only; they must never reach a class
-            # DB or a training split.
             target_class = target_class_for_row(label, is_gold)
             if target_class is not None:
                 target_shas[target_class].add(sha256)
@@ -576,7 +544,6 @@ def main() -> int:
                 conn_class.commit()
             finally:
                 conn_class.close()
-        # Remove rows that are no longer active (for example retired DLLs).
         active_shas = set(samples)
         for (sha256,) in list(conn_dataset.execute("SELECT sha256 FROM dataset")):
             if sha256 not in active_shas:
@@ -600,8 +567,6 @@ def main() -> int:
                     conn_class.commit()
             finally:
                 conn_class.close()
-        # Only human-labelled gold rows must stay out of the class DBs.  Blank
-        # gold_status means the row is still a candidate, not a gold row.
         gold_shas = sorted(
             sha256 for sha256, row in gold_labels.items()
             if str(row.get("gold_status") or "").strip()
@@ -641,8 +606,6 @@ def main() -> int:
     finally:
         conn_dataset.close()
 
-    # Markers are consumed idempotently: keep them so a second import (after
-    # the split step) does not require running the carvers again.
     print("import complete")
     return 0
 

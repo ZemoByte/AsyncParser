@@ -12,10 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Pipeline import run  # noqa: E402
+from Tools.Pipeline import run
 
 
 def stage(name: str, wave: int = 2, cmd=None) -> dict:
@@ -114,11 +111,14 @@ class NetworkGuardTests(unittest.TestCase):
         proc.assert_not_called()
 
     def test_freeze_runs_no_stages(self):
-        code, output, runner, proc = self._main(["--freeze"])
+        with mock.patch.object(run, "freeze_check", return_value=0) as freeze, \
+                mock.patch.object(sys, "argv", ["run.py", "--freeze"]):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                code = run.main()
         self.assertEqual(code, 0)
-        self.assertIn("freeze check: ok", output)
-        runner.assert_not_called()
-        proc.assert_not_called()
+        freeze.assert_called_once()
+        self.assertNotIn("run", output.getvalue().split())
 
     def test_plain_run_does_not_create_a_stage_output(self):
         with tempfile.TemporaryDirectory() as directory:

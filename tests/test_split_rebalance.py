@@ -3,15 +3,11 @@
 
 from __future__ import annotations
 
-import sys
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Splits.split import rebalance_splits  # noqa: E402
+from Tools.Splits.split import rebalance_splits
 
 
 def build(positive: dict[str, list[int]],
@@ -36,9 +32,9 @@ def build(positive: dict[str, list[int]],
     return rows, assignment
 
 
-BASE_TRAIN = [86, 10, 8, 7, 5, 3]          # 119
-BASE_VAL = [4, 3] + [1] * 18               # 25 over 20 clusters
-BASE_TEST = [14] + [1] * 12                # 26 over 13 clusters
+BASE_TRAIN = [86, 10, 8, 7, 5, 3]
+BASE_VAL = [4, 3] + [1] * 18
+BASE_TEST = [14] + [1] * 12
 
 
 def rows_and_assignment(val_negative: int = 19, val_positive=None,

@@ -29,16 +29,13 @@ except Exception:  # pragma: no cover - fallback documented
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
 DEFAULT_FEATURES = ROOT / "Data" / "Features"
 DEFAULT_DATA = ROOT / "Data"
 SEED = 42
 
-from Tools._label_common import lineage_only_verified, load_final_label  # noqa: E402
-from Tools._gate import evaluate_gate  # noqa: E402
-from Tools.Features.build_matrix import (  # noqa: E402
+from Tools._label_common import lineage_only_verified, load_final_label
+from Tools._gate import evaluate_gate
+from Tools.Features.build_matrix import (
     STRUCTURAL_FEATURES,
     load_carved,
     load_structure,
@@ -355,7 +352,6 @@ def main() -> int:
                   file=sys.stderr)
 
     train = load_split(args.features / "train.npz")
-    val = load_split(args.features / "val.npz")
     test = load_split(args.features / "test.npz")
     gate_ok = gate_status(args.data_root)
 
@@ -415,7 +411,6 @@ def main() -> int:
         full_model = model
         full_predictions = model.predict(test["X"])
 
-    train_clusters = len(set(train["groups"]))
     positive_clusters = len({
         group for group, label in zip(train["groups"], train["y"]) if label == 1
     })

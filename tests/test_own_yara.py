@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,10 +11,7 @@ from pathlib import Path
 import yara
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Voters.OwnYara.own_yara import match_raw  # noqa: E402
+from Tools.Voters.OwnYara.own_yara import match_raw
 
 RULE_PATH = REPO / "Tools" / "Voters" / "OwnYara" / "asyncrat_own.yar"
 STRINGS = [

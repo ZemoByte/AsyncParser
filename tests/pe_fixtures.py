@@ -31,7 +31,6 @@ def make_pe(dotnet: bool) -> bytes:
                      0x100000, 0x1000, 0x100000, 0x1000, 0, 16)
 
     data_dirs = optional + 96
-    # Index 14 is the CLR runtime header.
     struct.pack_into("<II", headers, data_dirs + 14 * 8,
                      0x1000 if dotnet else 0, 0x48 if dotnet else 0)
 
@@ -40,8 +39,6 @@ def make_pe(dotnet: bool) -> bytes:
     struct.pack_into("<IIIIIIHHI", headers, section + 8,
                      0x1000, 0x1000, 0x200, 0x200, 0, 0, 0, 0, 0x60000020)
 
-    # A 72-byte CLR header is not required by the Size check, but keep the
-    # section non-empty and deterministic.
     body = bytearray(0x200)
     if dotnet:
         struct.pack_into("<IHH", body, 0, 0x48, 2, 0)

@@ -3,15 +3,11 @@
 
 from __future__ import annotations
 
-import sys
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Audit.label_quality import (  # noqa: E402
+from Tools.Audit.label_quality import (
     classify_conflict, classify_evidence, config_present,
 )
 

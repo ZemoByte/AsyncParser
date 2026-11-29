@@ -5,16 +5,16 @@ NOT VALIDATED. Reads one file, never executes or uploads it.
 """
 
 from __future__ import annotations
+from Tools._common import sha256_file
 
 import argparse
 import hashlib
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 import dnfile
-import joblib
+import lightgbm as lgb
 import numpy as np
 import pefile
 import tlsh
@@ -22,20 +22,17 @@ from scipy.sparse import csr_matrix
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools.ImportTable.import_table import carve as carve_imports  # noqa: E402
-from Tools.MemberRef.member_ref import carve as carve_memberref  # noqa: E402
-from Tools.TypeRef.type_ref import carve as carve_typeref  # noqa: E402
-from Tools.AssemblyRef.assembly_ref import carve as carve_assemblyref  # noqa: E402
-from Tools.ImplMap.impl_map import carve as carve_implmap  # noqa: E402
-from Tools.Structure.structure import carve as carve_structure  # noqa: E402
+from Tools.ImportTable.import_table import carve as carve_imports
+from Tools.MemberRef.member_ref import carve as carve_memberref
+from Tools.TypeRef.type_ref import carve as carve_typeref
+from Tools.AssemblyRef.assembly_ref import carve as carve_assemblyref
+from Tools.ImplMap.impl_map import carve as carve_implmap
+from Tools.Structure.structure import carve as carve_structure
 
 BANNER = ("NOT VALIDATED — dataset gate failed; research prototype; "
           "not a detector.")
-DEFAULT_MODEL = ROOT / "Data" / "Models" / "capability.joblib"
-DEFAULT_FAMILY = ROOT / "Data" / "Models" / "family_asyncrat_xworm.joblib"
+DEFAULT_MODEL = ROOT / "Data" / "Models" / "capability.json"
+DEFAULT_FAMILY = ROOT / "Data" / "Models" / "family_asyncrat_xworm.json"
 FAMILY_REASON = ("only AsyncRAT vs XWorm is modeled; other families are not")
 FAMILY_SCOPE = ("AsyncRAT", "XWorm")
 FAMILY_DISTANCE = 100
@@ -49,12 +46,6 @@ class InputError(Exception):
     """Raised when the input cannot be read or scored."""
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def parse_static(path: Path) -> None:
@@ -152,14 +143,27 @@ def family_eligible(reference: dict | None) -> bool:
             and reference["distance"] <= FAMILY_DISTANCE)
 
 
+class NativeModel:
+    def __init__(self, booster: "lgb.Booster"):
+        self.booster = booster
+
+    def predict_proba(self, X):
+        probability = np.asarray(self.booster.predict(X), dtype=float)
+        return np.column_stack([1.0 - probability, probability])
+
+
 def load_artifact(path: Path) -> dict:
+    if path.suffix == ".joblib":
+        raise InputError("joblib inference is disabled; use the native .json manifest")
     try:
-        artifact = joblib.load(path)
-    except (OSError, ValueError, EOFError) as exc:
-        raise InputError(f"cannot load model {path}: {exc}") from exc
-    if not isinstance(artifact, dict) or "model" not in artifact:
-        raise InputError(f"invalid model artifact: {path}")
-    return artifact
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        model_path = path.parent / manifest["model_file"]
+        booster = lgb.Booster(model_file=str(model_path))
+    except (OSError, KeyError, ValueError, json.JSONDecodeError) as exc:
+        raise InputError(f"cannot load native model {path}: {exc}") from exc
+    if not isinstance(manifest, dict) or "feature_names" not in manifest:
+        raise InputError(f"invalid native manifest: {path}")
+    return {**manifest, "model": NativeModel(booster)}
 
 
 def family_stage(artifact: dict, X: csr_matrix) -> dict:
@@ -247,7 +251,9 @@ def render_text(result: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Static diagnostic prototype")
-    parser.add_argument("--file", type=Path, required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--file", type=Path)
+    group.add_argument("--dir", type=Path)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--family-model", type=Path, default=DEFAULT_FAMILY)
@@ -257,6 +263,23 @@ def main() -> int:
         family = (load_artifact(args.family_model)
                   if args.family_model.is_file() else None)
         references = load_family_references()
+        if args.dir is not None:
+            print(BANNER)
+            files = sorted(path for path in args.dir.iterdir()
+                           if path.is_file() and path.suffix.lower() == ".exe")
+            print("sha8      decision  score      abstain")
+            abstained = 0
+            for path in files:
+                result = evaluate(path, artifact, family, references)
+                sha8 = result["sha256"][:8]
+                if result["stage1"]["status"] == "scored":
+                    print(f"{sha8}  {result['stage1']['predicted']:<8}  "
+                          f"{result['stage1']['score']:.6f}  -")
+                else:
+                    abstained += 1
+                    print(f"{sha8}  abstain   -          "
+                          f"{result['abstain']}")
+            return 2 if files and abstained == len(files) else 0
         result = evaluate(args.file, artifact, family, references)
     except (InputError, OSError) as exc:
         payload = {"banner": BANNER, "validated": False, "gate": "FAIL",
@@ -275,6 +298,10 @@ def main() -> int:
     else:
         print(render_text(result))
     return 0 if result["stage1"]["status"] == "scored" else 2
+
+
+def cli() -> None:
+    raise SystemExit(main())
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# Plan.md — AsyncRAT .NET Payload Detector
+# Design — AsyncRAT .NET Payload Detector
 
 Status tags: **[DECIDED]** locked, **[TEST]** keep only if an ablation shows it helps, **[TODO]** not started or open.
 
@@ -158,7 +158,7 @@ Report the **abstain rate per class** next to accuracy (e.g. "abstained on 40% o
 ## 11. Build order (each step has a check)
 1. **[DONE]** Append-only download ledger `Tools/MBDownloader/samples.db` and label vocabulary (including `benign`) are defined; separate `Data/*.db` files created by the importer.
 2. **[DONE]** Label evidence: all seven voters work; the aggregator writes final labels. DIE 4.1.0 and YARAify are active. → check: labels stable after the labeler, parser exceptions captured in `config.parse_error`. Human gold audit remains 0/30.
-2b. **[DONE]** Seven voters + aggregator + `label_evidence` + gold template; `diec` 4.1.0 installed, YARAify key active, ledger signatures backfilled. Only hand-labeling the 30 gold rows remains. → see `Docs/results.md` Phase 1.7.
+2b. **[DONE]** Seven voters + aggregator + `label_evidence` + gold template; `diec` 4.1.0 installed, YARAify key active, ledger signatures backfilled. Only hand-labeling the 30 gold rows remains. → see `Docs/results.md` an earlier labeling pass.
 3. **[DONE]** Clusters and cluster splits are built; 1,228 clusters, 341 primary rows, 0 cluster spans. Benign is 704 (565 external holdout + 139 other). → check: no cluster spans splits; gate and split validity reported.
 4. **[DONE]** Five Layer A carvers exist (`ImportTable`, `TypeRef`, `MemberRef`, `AssemblyRef`, `ImplMap`) plus structure; the vocabulary is fitted on train clusters only.
 5. **[DONE, DIAGNOSTIC]** LightGBM + TLSH kNN + trivial baseline → check: `Docs/results.md` has confusion matrices, LOCO and coverage. The gate fails, so this is not a result.
@@ -179,15 +179,15 @@ Report the **abstain rate per class** next to accuracy (e.g. "abstained on 40% o
 - `Tools/Labeling/labeler.py`: reads the ledger by SHA-256, checks the PE CLR header, batches `rat_king_parser -n`, writes label JSON and `.labeler.done`; benign hand-made EXEs must be labeled as `benign` with `sug_fam=Benign` (§31/Q71).
 - `Tools/_carver_common.py` plus `ImportTable`, `TypeRef`, `MemberRef`, `AssemblyRef`, `ImplMap`: one carver per folder, each writes `Data/<Class>/<Tool>/<sha256>.json` plus `.done`.
 - `Tools/Importer/importer.py`: creates `Data/DataSet.db` and class DBs, auto-`ALTER`s columns, imports labels and carved JSONs, enforces markers and schema version, deletes markers after success, and places rows by label.
-- Synthetic tests: `/tmp/opencode/test_labeler.py`, `/tmp/opencode/test_importer.py`. **Verified after the clean rerun (read-only):** `DataSet.db` 180 rows, `AsyncRAT.db` 48 rows, `Benign.db` 10 rows, `OtherMalwares.db` absent, all carving columns present, 0 `.done` markers left (`Docs/DECISIONS.md` §33).
+- Synthetic tests: `a temporary path/test_labeler.py`, `a temporary path/test_importer.py`. **Verified after the clean rerun (read-only):** `DataSet.db` 180 rows, `AsyncRAT.db` 48 rows, `Benign.db` 10 rows, `OtherMalwares.db` absent, all carving columns present, 0 `.done` markers left (`Docs/DECISIONS.md` §33).
 - **Superseded by the Phase 0 finish run (2026-11-27):** `DataSet.db` 380 rows, `AsyncRAT.db` 58, `OtherMalwares.db` 9, `Benign.db` 210; 94 clusters; `is_gold=0`; 2660 evidence rows. See `Docs/results.md` and `Docs/DECISIONS.md` §39.
 
 **Not done yet:**
 - Obfuscator fingerprint detection: two markers implemented (`ConfusedByAttribute`, `LoGiCdotNetAttribute`); no matches in 380 samples. DIE (`diec -j -d -e`) is the planned replacement for `obf_lvl`; it is not installed yet.
-- Label evidence: all seven voters + aggregator + `label_evidence` are built. Gaps closed in Phase 1.7: `diec` 4.1.0 (Fedora 45 RPM + Qt5 + current db), YARAify via the shared key, MB `signature` backfilled (0 NULL). The 30-row gold set is still not hand-labeled. P2.1 collected 200 benign (21 EXE/179 DLL) + 10 hand-built = 210; final dataset 380 rows. See `Docs/results.md`.
+- Label evidence: all seven voters + aggregator + `label_evidence` are built. Gaps closed in an earlier labeling pass: `diec` 4.1.0 (Fedora 45 RPM + Qt5 + current db), YARAify via the shared key, MB `signature` backfilled (0 NULL). The 30-row gold set is still not hand-labeled. a benign collection pass collected 200 benign (21 EXE/179 DLL) + 10 hand-built = 210; final dataset 380 rows. See `Docs/results.md`.
 - Reference archive contents inspection and mapping. `Reference/AsyncRAT-C-Sharp` is a gitignored source checkout; `Reference/vx-underground` and `Reference/Ultimate-Rat-Collection` hold the builder archives/READMEs (not extracted or run); `Reference/Elastic` and `Reference/Malpedia` hold the local YARA rules. CAPE is no longer planned (superseded by the independent voters; do not add it unless it can run standalone).
 - Layer A extractor and `Docs/vocab.json`; LightGBM, TLSH kNN and trivial baseline; `Docs/results.md`.
-- Clusters: `Tools/Clustering/clusterer.py` implemented; `cluster_id` populated (94 clusters, 33 multi-member, 0 mixed-family after the benign expansion; 45 before). The fresh-run union-guard bug is fixed (see `Docs/DECISIONS_PART2.md`). Threshold sweep 100/50/25 is in `Docs/results.md`. Temporal splits still pending.
+- Clusters: `Tools/Clustering/clusterer.py` implemented; `cluster_id` populated (94 clusters, 33 multi-member, 0 mixed-family after the benign expansion; 45 before). The fresh-run union-guard bug is fixed (see `Docs/DECISIONS.md`). Threshold sweep 100/50/25 is in `Docs/results.md`. Temporal splits still pending.
 - Abstention thresholds, ablations, ~20-sample dnSpyEx human check, Stage 2 explainer templates, `Docs/limitations.md`.
 - Neural encoder / language-model explainer (stretch only).
 - Live verification: **AUTHORIZED by user** (`Docs/DECISIONS.md` §35); network is available in the VM and the user accepts real sample downloads. Not yet executed. Synthetic mocked-API tests already cover 429 / cap / error-limit / single-pass / Ctrl+C (12/12 downloader tests). Use `MB_AUTH_KEY` securely; never print or log it.
@@ -195,8 +195,8 @@ Report the **abstain rate per class** next to accuracy (e.g. "abstained on 40% o
 **Fixup state (2026-11-28):** `DataSet.db` 1,824 rows / 1,228 clusters;
 Stage 1 FAIL (154/52, largest 89 = 57.8%), Stage 2 FAIL; all model numbers
 diagnostic. P1 policy matrix is `Data/Features/policy/`, D1 cap is train-only
-diagnostic, D2 70/30 partition is **not run** (awaiting approval), P3 temporal
+diagnostic, Hassan 70/30 ablation 70/30 partition is **not run** (awaiting approval), P3 temporal
 results are diagnostic because benign dates are collection-batch dates.
 Thresholds are grouped 5-fold OOF; Phase 5 adds matched 95%/90% target recall,
-LOCO at the matched point, error analysis and the FINAL_RESULTS/MODEL_CARD/
-CLAIMS package. The label audit is automated, not human gold. D2 is not run. Phase 12 thesis package and final audit written; tests: 258. No commits, no network, no new data.
+LOCO at the matched point, error analysis and the results/MODEL_CARD/
+THESIS_OUTLINE package. The label audit is automated, not human gold. Hassan 70/30 ablation is not run. Thesis package and final audit written; tests: 258. No commits, no network, no new data.

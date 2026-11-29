@@ -3,17 +3,13 @@
 
 from __future__ import annotations
 
-import sys
 import unittest
 from pathlib import Path
 
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Models import evaluate  # noqa: E402
+from Tools.Models import evaluate
 
 
 class LocoFoldTests(unittest.TestCase):

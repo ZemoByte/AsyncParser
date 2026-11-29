@@ -1,7 +1,7 @@
 # SHORT_NAMES.md — short name → full name map
 
 Source: interview Q11, Q14, Q17. Short names are DB column names only, never model features.
-Values come from the fixed vocabulary in `Docs/Plan.md` §4 (plus the `obfuscated:<Fingerprint>` extension from Q20).
+Values come from the fixed vocabulary in `Docs/DESIGN.md` §4 (plus the `obfuscated:<Fingerprint>` extension from Q20).
 
 | Short name | Full name | Where used | Example value |
 |---|---|---|---|

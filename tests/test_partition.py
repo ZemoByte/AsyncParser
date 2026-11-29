@@ -3,15 +3,11 @@
 
 from __future__ import annotations
 
-import sys
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools import _partition  # noqa: E402
+from Tools import _partition
 
 
 def row(sha: str, cluster: str, hassan: bool = True,

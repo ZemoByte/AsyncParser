@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import sys
 import unittest
 from pathlib import Path
 
@@ -11,14 +10,11 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Features.build_matrix import (  # noqa: E402
+from Tools.Features.build_matrix import (
     POLICY_EXCLUDED, STRUCTURAL_FEATURES, select_structural_names,
 )
-from Tools.Models import baseline  # noqa: E402
-from Tools.Models.fixup_eval import (  # noqa: E402
+from Tools.Models import baseline
+from Tools.Models.diagnostics import (
     apply_threshold, build_run_metadata, cap_largest_positive, cluster_folds,
     holdout_entry, is_eligible, loco_clusters, mixed_loco_folds,
     threshold_at_recall, threshold_for_f1, threshold_on_train,
@@ -117,7 +113,7 @@ class OperatingPointTests(unittest.TestCase):
         y_train = np.asarray([0, 0, 1, 1])
         scores = np.asarray([0.1, 0.2, 0.8, 0.9])
         threshold = threshold_on_train(y_train, scores)
-        changed_test = np.asarray([1, 1, 0, 0])  # not passed to the function
+        changed_test = np.asarray([1, 1, 0, 0])
         self.assertEqual(threshold,
                          threshold_on_train(y_train, scores))
         self.assertGreater(threshold, 0.2)
@@ -228,7 +224,7 @@ class BootstrapTests(unittest.TestCase):
 
 class Stage2NoteTests(unittest.TestCase):
     def test_note_wording(self):
-        from Tools.Models.fixup_eval import STAGE2_NOTE
+        from Tools.Models.diagnostics import STAGE2_NOTE
         note = STAGE2_NOTE.format(rows=29)
         self.assertIn("diagnostic 2-family LightGBM", note)
         self.assertIn("29 test rows", note)

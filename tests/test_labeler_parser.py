@@ -4,17 +4,13 @@
 from __future__ import annotations
 
 import json
-import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Labeling import labeler  # noqa: E402
+from Tools.Labeling import labeler
 
 
 def result(stdout: str, returncode: int = 0, stderr: str = "") -> SimpleNamespace:
@@ -51,7 +47,7 @@ class ParserFallbackTests(unittest.TestCase):
         report = {"sha256": "a" * 64}
 
         def fake(cmd, *args, **kwargs):
-            if len(cmd) > 3:  # chunk call
+            if len(cmd) > 3:
                 raise subprocess.TimeoutExpired("rat-king-parser", 120)
             if cmd[-1].endswith("b.exe"):
                 raise OSError("missing parser")

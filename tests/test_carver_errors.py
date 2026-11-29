@@ -6,7 +6,6 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import io
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,14 +13,11 @@ from types import SimpleNamespace
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.AssemblyRef import assembly_ref  # noqa: E402
-from Tools.ImplMap import impl_map  # noqa: E402
-from Tools.ImportTable import import_table  # noqa: E402
-from Tools.MemberRef import member_ref  # noqa: E402
-from Tools.TypeRef import type_ref  # noqa: E402
+from Tools.AssemblyRef import assembly_ref
+from Tools.ImplMap import impl_map
+from Tools.ImportTable import import_table
+from Tools.MemberRef import member_ref
+from Tools.TypeRef import type_ref
 
 DNFILE_MODULES = (type_ref, member_ref, assembly_ref, impl_map)
 

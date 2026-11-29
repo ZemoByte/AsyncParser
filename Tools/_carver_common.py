@@ -2,6 +2,7 @@
 """Shared helpers for the one-carver-per-folder tools."""
 
 from __future__ import annotations
+from Tools._common import sha256_file, write_json
 
 import hashlib
 import json
@@ -11,12 +12,6 @@ from pathlib import Path
 from Tools._pe import is_dotnet
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def iter_samples(samples_root: Path):
@@ -30,11 +25,6 @@ def iter_samples(samples_root: Path):
                 yield class_dir.name, path
 
 
-def write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
 
 
 def write_marker(directory: Path) -> None:

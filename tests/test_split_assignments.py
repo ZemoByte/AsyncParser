@@ -4,17 +4,13 @@
 from __future__ import annotations
 
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools.Importer.importer import split_assignment  # noqa: E402
-from Tools.Splits.split import cleanup_stale_splits  # noqa: E402
+from Tools.Importer.importer import split_assignment
+from Tools.Splits.split import cleanup_stale_splits
 
 
 class SplitCleanupTests(unittest.TestCase):

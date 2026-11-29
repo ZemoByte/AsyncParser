@@ -19,7 +19,7 @@ planned (batch-2 yield was 6.9%, below the 13% stop line).
 ## Labels
 
 - **11 verified rows are lineage-only** (own-YARA/MB, no family-scoped
-  AsyncRAT voter): 9 from Phase 1.7 + `26e8b9f0`, `b5ddcd46`. Kept, not
+  AsyncRAT voter): 9 from the early verified set + `26e8b9f0`, `b5ddcd46`. Kept, not
   downgraded. Stage 1 is 57.8% with them and **62.2% without them** — it fails
   either way.
 - **624 unverified** rows (mostly historical files only the MB signature
@@ -111,7 +111,7 @@ labeling errors.
   Only AsyncRAT (154/52) and XWorm (49/23) qualify. VenomRAT (5/4), QuasarRAT
   (3/2) and DcRat (1/1) are excluded from Stage 2 metrics; the gate code is
   unchanged.
-- **D2 Hassan 70/30 partition:** not run; it awaits explicit approval. The
+- **Hassan 70/30 ablation Hassan 70/30 partition:** not run; it awaits explicit approval. The
   main FPR remains the full 565-row external holdout.
 - **P3 temporal:** every temporal number is diagnostic; see the
   collection-batch caveat above.
@@ -176,7 +176,7 @@ labeling errors.
 - Obfuscated test subset: 6 obfuscated rows, of which **4 are positives**;
   capability caught 2/4 at matched 95. No metric is computed below 20
   positives.
-- Gold remains **30 rows / 0 filled / no merge**; D2/WS3 is not run.
+- Gold remains **30 rows / 0 filled / no merge**; Hassan 70/30 ablation is not run.
 
 ## Independent static review (not gold)
 

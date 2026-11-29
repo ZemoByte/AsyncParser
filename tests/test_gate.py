@@ -5,16 +5,12 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
-
-from Tools._gate import evaluate_gate  # noqa: E402
+from Tools._gate import evaluate_gate
 
 
 def make_root() -> Path:
@@ -107,7 +103,6 @@ class GateTests(unittest.TestCase):
 
     def test_benign_uses_active_only_and_ignores_holdout(self):
         root = make_root()
-        # 139 active rows, 20 clusters, largest 19 (13.7%).
         active = [19] + [7] * 6 + [6] * 13
         holdout = [565]
         rows = benign_rows(active)

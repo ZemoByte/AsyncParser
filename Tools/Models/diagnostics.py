@@ -12,7 +12,6 @@ import datetime
 import hashlib
 import json
 import sqlite3
-import sys
 import uuid
 from collections import Counter
 from pathlib import Path
@@ -27,15 +26,12 @@ from sklearn.model_selection import GroupKFold, train_test_split
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools.Features.build_matrix import (  # noqa: E402
+from Tools.Features.build_matrix import (
     STRUCTURAL_FEATURES, load_carved, load_structure, select_structural_names,
 )
-from Tools.Models import baseline  # noqa: E402
-from Tools._gate import evaluate_gate  # noqa: E402
-from Tools._versions import FEATURE_SCHEMA_VERSION  # noqa: E402
+from Tools.Models import baseline
+from Tools._gate import evaluate_gate
+from Tools._versions import FEATURE_SCHEMA_VERSION
 
 DATA = ROOT / "Data"
 FEATURES = DATA / "Features"
@@ -1035,7 +1031,7 @@ def main() -> int:
                                        "verified_and_other",
                                        run_id=metadata["run_id"])
 
-    (FEATURES / "fixup_results.json").write_text(
+    (FEATURES / "diagnostics_results.json").write_text(
         json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps({
         "gate_overall": gate["overall"],
