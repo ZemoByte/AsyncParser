@@ -20,11 +20,12 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent.parent
 from Tools._carver_common import iter_samples, sha256_file, write_json
 from Tools._versions import EVIDENCE_SCHEMA_VERSION
+from Tools._rules import OWN_RULES
 from Tools._voter_common import evidence_current
 
 DEFAULT_SAMPLES = ROOT / "Samples"
 DEFAULT_OUT = ROOT / "Data"
-DEFAULT_RULES = SCRIPT_DIR / "asyncrat_own.yar"
+DEFAULT_RULES = OWN_RULES
 SOURCE = "own_yara"
 GROUP = "yara:own"
 

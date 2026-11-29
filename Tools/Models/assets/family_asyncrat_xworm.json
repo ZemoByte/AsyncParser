@@ -1,7 +1,7 @@
 {
-  "model_file": "capability.txt",
+  "model_file": "family_asyncrat_xworm.txt",
   "format": "lightgbm-text",
-  "schema": "capability_model_v2",
+  "schema": "family_model_v2",
   "model_type": "lightgbm-text",
   "vocab_size": 2312,
   "feature_names": [
@@ -2318,12 +2318,23 @@
     "user32.dll!ToUnicodeEx",
     "user32.dll!UnhookWindowsHookEx"
   ],
-  "threshold": 0.559,
-  "threshold_exact": 0.559490936548379,
-  "threshold_source": "train OOF, frozen Phase 5 run",
-  "abstain_threshold": 357,
+  "classes": [
+    "AsyncRAT",
+    "XWorm"
+  ],
+  "diagnostic": true,
+  "n_test": 29,
+  "note": "diagnostic AsyncRAT vs XWorm only; not a family model",
   "run_id": "c7a21a6c37f14f5aabcc821dd26729cd",
   "script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
   "trained_at": "2026-11-28T17:54:39+00:00",
-  "feature_policy": "capability"
+  "feature_set": "capability_vocab_only",
+  "structural_policy": null,
+  "provenance_status": "legacy_frozen_unverified",
+  "original_script_tracked": false,
+  "current_export_script_sha256": "a42dd2b1402426b47771bbdf57e2fe111191ea840c39a39d0f2040ee88b3bd49",
+  "input_hashes": {
+    "capability_joblib": "db9bc1c7dedf4efbfc97e613baf9b0e87d94b8b56dd1b06cc6dbb8396139fd59",
+    "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
+  }
 }

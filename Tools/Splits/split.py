@@ -279,7 +279,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Create cluster and temporal splits")
     parser.add_argument("--data-root", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--seed", type=int, default=SEED,
+                        help="recorded only; partitioning is deterministic")
     args = parser.parse_args()
 
     data_root = args.data_root.resolve()
@@ -330,7 +331,9 @@ def main() -> int:
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / ".done").write_text(
         json.dumps({"producer": "split", "count": len(rows),
-                    "seed": args.seed, "degenerate": degenerate,
+                    "seed": args.seed,
+                    "seed_usage": "recorded_only_deterministic",
+                    "degenerate": degenerate,
                     "rebalanced": moves}, sort_keys=True),
         encoding="utf-8",
     )

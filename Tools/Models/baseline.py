@@ -209,6 +209,11 @@ def evaluate_holdout(model, data_root: Path, vocab: list[str]) -> dict:
         return {"rows": 0, "predicted_positive": 0, "fpr": None}
     carved, _ = load_carved(data_root)
     structure = load_structure(data_root)
+    feature_info = json.loads(
+        (data_root / "Features" / "feature_names.json").read_text(encoding="utf-8"))
+    structural_names = feature_info.get("structural_names")
+    if not isinstance(structural_names, list) or not structural_names:
+        raise RuntimeError("feature_names.json is missing structural_names")
     vocab_index = {item: index for index, item in enumerate(vocab)}
     rows, cols = [], []
     dense = []
@@ -224,7 +229,7 @@ def evaluate_holdout(model, data_root: Path, vocab: list[str]) -> dict:
             raise RuntimeError(f"missing structure JSON for holdout sample {sha}")
         dense.append([
             float(fields.get(name.replace("structure_", "", 1), 0.0) or 0.0)
-            for name in STRUCTURAL_FEATURES
+            for name in structural_names
         ])
     presence = csr_matrix(
         (np.ones(len(rows), dtype=np.int8), (rows, cols)),

@@ -63,7 +63,8 @@ Data/_staging/
 *.egg-info/
 
 # Local author/research materials (retained on disk, not published)
-tests/
+tests/*
+!tests/test_cli_smoke.py
 AGENTS.md
 Docs/*.md
 Docs/**/*.md
@@ -71,3 +72,10 @@ Tools/Gold/README.md
 Tools/Voters/DIE/README.md
 Tools/Voters/OwnYara/README.md
 Tools/Voters/README.md
+
+SETUP_AND_DEVELOPER_SUGGESTIONS.md
+SETUP_AND_DEVELOPER_SUGGESTIONS_PART2.md
+Tools/MBDownloader/*.db
+Data/Models/*.json
+Data/Models/*.txt
+build/

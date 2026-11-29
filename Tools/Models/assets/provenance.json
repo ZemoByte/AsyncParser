@@ -1,0 +1,32 @@
+{
+  "provenance_status": "legacy_frozen_unverified",
+  "original_script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
+  "original_script_tracked": false,
+  "original_script_validation": "not_tracked",
+  "current_export_script_sha256": "a42dd2b1402426b47771bbdf57e2fe111191ea840c39a39d0f2040ee88b3bd49",
+  "input_hashes": {
+    "capability_joblib": "db9bc1c7dedf4efbfc97e613baf9b0e87d94b8b56dd1b06cc6dbb8396139fd59",
+    "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
+  },
+  "asset_hashes": {
+    "capability.json": "053aa4146e8d49eca7bde957c70b54e1f3c31dd94127019b3a4dbbda988abe48",
+    "capability.txt": "02fbda4c19d4ca8f5b6c6f0712b46c5adc421875673a598a3a7146910a8b489d",
+    "family_asyncrat_xworm.json": "854ccccc9f9f217783ace2d034c87af5c73eb7654d7739f067f70bbe1311f31d",
+    "family_asyncrat_xworm.txt": "0f42a0a2dac0167ad794c42361eb6dea4ef3267abe1375007fef4a7abdaaa548"
+  },
+  "seed": 42,
+  "versions": {
+    "python": "3.15.2",
+    "joblib": "1.6.0"
+  },
+  "command_line": [
+    "python3",
+    "Tools/Models/export_model.py"
+  ],
+  "training_corpus_distributed": false,
+  "unavailable_fields": [
+    "training_command",
+    "training_data_hash",
+    "full_environment_lock"
+  ]
+}

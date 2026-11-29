@@ -64,6 +64,7 @@ GITHUB_REPOS = (
 USER_AGENT = "AsyncParser-benign-collector/1.0"
 MAX_CANDIDATE_BYTES = 50 * 1024 * 1024
 MAX_ARCHIVE_BYTES = 300 * 1024 * 1024
+MAX_TOTAL_CANDIDATE_BYTES = 300 * 1024 * 1024
 CSV_COLUMNS = ("sha256", "source", "origin", "ext", "url", "license",
                "size", "collected_at", "status")
 
@@ -83,10 +84,14 @@ def download(url: str, dest: Path, timeout: int = 120) -> Path:
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             with temporary.open("wb") as handle:
+                total = 0
                 while True:
                     chunk = response.read(1 << 20)
                     if not chunk:
                         break
+                    total += len(chunk)
+                    if total > MAX_ARCHIVE_BYTES:
+                        raise ValueError("archive exceeds MAX_ARCHIVE_BYTES")
                     handle.write(chunk)
         os.replace(temporary, dest)
     finally:
@@ -106,6 +111,7 @@ def iter_zip_candidates(archive_path: Path, source: str, url: str,
     if stats is None:
         stats = Counter()
     with zipfile.ZipFile(archive_path) as archive:
+        total_bytes = 0
         for entry in archive.infolist():
             if entry.is_dir():
                 stats["archive_dir"] += 1
@@ -124,7 +130,13 @@ def iter_zip_candidates(archive_path: Path, source: str, url: str,
                 stats["too_large"] += 1
                 continue
             with archive.open(entry) as handle:
-                data = handle.read()
+                data = handle.read(MAX_CANDIDATE_BYTES + 1)
+            if len(data) > MAX_CANDIDATE_BYTES:
+                stats["too_large"] += 1
+                continue
+            total_bytes += len(data)
+            if total_bytes > MAX_TOTAL_CANDIDATE_BYTES:
+                raise ValueError("decompressed candidates exceed byte cap")
             if data[:2] != b"MZ":
                 stats["not_mz"] += 1
                 continue
@@ -168,7 +180,11 @@ def iter_dir_candidates(directory: Path, source: str, url: str,
         if size > MAX_CANDIDATE_BYTES:
             stats["too_large"] += 1
             continue
-        data = path.read_bytes()
+        with path.open("rb") as handle:
+            data = handle.read(MAX_CANDIDATE_BYTES + 1)
+        if len(data) > MAX_CANDIDATE_BYTES:
+            stats["too_large"] += 1
+            continue
         if data[:2] != b"MZ":
             stats["not_mz"] += 1
             continue

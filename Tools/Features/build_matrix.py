@@ -55,6 +55,10 @@ def load_carved(data_root: Path) -> tuple[dict[str, dict[str, set[str]]], int]:
                 continue
             for path in directory.glob("*.json"):
                 payload = json.loads(path.read_text(encoding="utf-8"))
+                if payload.get("status") == "error":
+                    raise RuntimeError(
+                        f"{tool} parse failed for {payload.get('sha256')}: "
+                        f"{payload.get('error')}")
                 fields = payload.get("fields", {})
                 values = fields.get("values", [])
                 if isinstance(values, list):
@@ -103,6 +107,9 @@ def structural_row(structure: dict, sha: str,
     fields = structure.get(sha)
     if fields is None:
         raise RuntimeError(f"missing structure JSON for primary sample {sha}")
+    error = fields.get("parse_error") or fields.get("pe_parse_error")
+    if error:
+        raise RuntimeError(f"structure parse failed for {sha}: {error}")
     row = []
     for name in names:
         value = fields.get(name.replace("structure_", "", 1), 0.0)
@@ -183,7 +190,8 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--vocab-out", type=Path, default=DEFAULT_VOCAB)
     parser.add_argument("--min-clusters", type=int, default=3)
-    parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--seed", type=int, default=SEED,
+                        help="recorded only; partitioning is deterministic")
     parser.add_argument("--feature-policy", choices=("all", "policy"),
                         default="all")
     args = parser.parse_args()
@@ -236,6 +244,7 @@ def main() -> int:
         "clusters": len({row["cluster_id"] for row in rows}),
         "vocab_size": len(vocab),
         "seed": args.seed,
+        "seed_usage": "recorded_only_deterministic",
         "min_clusters": args.min_clusters,
         "feature_policy": args.feature_policy,
         "carved_samples": carved_count,

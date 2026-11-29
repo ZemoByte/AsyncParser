@@ -6,9 +6,39 @@ from Tools._common import sha256_file, write_json
 
 from pathlib import Path
 
+import dnfile
+import pefile
+
 from Tools._pe import is_dotnet
 
-__all__ = ["sha256_file", "write_json", "is_dotnet"]
+__all__ = ["sha256_file", "write_json", "is_dotnet",
+           "carve_result", "parse_dnfile", "parse_pefile"]
+
+
+def carve_result(values=(), error: str | None = None) -> dict:
+    """Return the shared carver status/value/error shape."""
+    return {"ok": error is None, "values": sorted(set(values)),
+            "error": error}
+
+
+def parse_dnfile(path: Path, data: bytes | None = None):
+    """Parse a .NET PE from bytes when supplied, otherwise from disk."""
+    try:
+        parsed = dnfile.dnPE(data=data) if data is not None else dnfile.dnPE(str(path))
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+    return parsed, None
+
+
+def parse_pefile(path: Path, data: bytes | None = None):
+    """Parse a PE and its data directories from bytes when supplied."""
+    try:
+        parsed = pefile.PE(data=data, fast_load=True) if data is not None \
+            else pefile.PE(str(path), fast_load=True)
+        parsed.parse_data_directories()
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+    return parsed, None
 
 
 def iter_samples(samples_root: Path):
