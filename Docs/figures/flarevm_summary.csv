@@ -1,0 +1,36 @@
+section,key,value,note
+summary,rows_total,17,
+summary,rows_done,17,
+summary,confirmed,16,
+summary,refuted,0,
+summary,uncertain,1,
+uncertain,49494f29,1,BadImageFormatException; one ilspycmd attempt; no retry
+cluster_flag,0384e80d,40,confirmed benign representative; other 39 rows not labeled
+cluster_flag,0a5cf965,5,confirmed benign
+cluster_flag,0b1f1f6a,1,confirmed benign
+cluster_flag,2a155204,3,confirmed loader; payload bytes not recovered
+cluster_flag,49494f29,2,uncertain (BadImageFormatException; no retry)
+cluster_flag,65bbb73e,2,confirmed benign
+cluster_flag,6be0d87c,2,confirmed loader
+family_case,10102a03,,"VenomRAT confirmed; DB DcRat refuted (VenomServer x125, VenomRATByVenom, DcRat markers 0)"
+family_case,89f0becb,,"MasonRAT confirmed; outside project vocabulary, family blank"
+out_of_scope,2a155204,,confirmed; no label assigned
+out_of_scope,437ce822,,confirmed; no label assigned
+out_of_scope,9900143d,,confirmed; no label assigned
+out_of_scope,98379ccd,,confirmed; no label assigned
+out_of_scope,4eddf4e0,,confirmed; no label assigned
+out_of_scope,6be0d87c,,confirmed; no label assigned
+benign,0384e80d,,confirmed benign; no label assigned
+benign,04e7d0c0,,confirmed benign; no label assigned
+benign,0a5cf965,,confirmed benign; no label assigned
+benign,0b1f1f6a,,confirmed benign; no label assigned
+benign,50d45ea5,,confirmed benign; no label assigned
+benign,65bbb73e,,confirmed benign; no label assigned
+benign,08efdc76,,confirmed benign; no label assigned
+benign,7a42d5d5,,confirmed benign; no label assigned
+safety,snapshot_confirmed,yes,
+safety,decompiler,ilspycmd 9.0.0.7889 only,
+safety,executed,no,
+safety,internet,no,
+safety,labels_changed,no,
+safety,merged,no,
