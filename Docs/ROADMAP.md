@@ -7,10 +7,15 @@
 - Capability-only detector experiments, OOF thresholds and mixed LOCO.
 - Automated label-quality audit; gold handoff is ready.
 - Static single-EXE prototype and CLI parity check.
+- FlareVM confirmation final **17/17** (16 confirmed, 0 refuted, 1 uncertain:
+  `49494f29`, BadImageFormatException, no retry); snapshot confirmed,
+  `ilspycmd` only, no execution/internet, no labels changed or merged.
 - Portable training/inference bundle and CPU-only host notes.
 - Model packaging: native LightGBM text + JSON manifest,
   `asyncparser-detect` console entry point and folder scan
   (`--dir`). Prototype only.
+- AI-assisted thesis draft (`Docs/THESIS_DRAFT.md`), 15-slide defense pack,
+  10-question Q&A and three-case static demo script; author review required.
 
 ## Open
 
@@ -27,8 +32,11 @@
 - E1–E4 reverse-engineering/similarity extension track; output
   `Docs/RE_SIMILARITY.md` + `Docs/figures/re_e*.csv` (extension only,
   never a frozen feature).
-- Current verification: **308 tests** (281 + 13 Path B + 14 E-track); `run.py --freeze` ok; the portable
-  bundle is pending a rebuild after the next commit.
+- Current verification: **308 tests** (281 + 13 Path B + 14 E-track);
+  `run.py --freeze` ok. Phase 19 release bundle:
+  `/tmp/opencode/asyncparser_bundle_release.tar.gz` (14,947,229 bytes,
+  SHA-256 `2bf9626c7b8941ece9b676763e35e31b4ef166d863ec130c47374e5870eee7c3`); sidecar
+  `/tmp/opencode/asyncparser_bundle_release.tar.gz.sha256`.
 - One-time lint environment: `ruff`/`radon` ran from `/tmp/lintenv` and were
   removed. No further network installs without explicit user approval.
 

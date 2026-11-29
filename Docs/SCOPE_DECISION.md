@@ -74,6 +74,13 @@ classifier.
 - Flags, not labels: 6 out-of-scope loaders/droppers/stagers were recorded
   `review`; the 40-row `0384e80d` cluster is flagged as a possible MB-tag or
   cluster error. No labels, clusters or splits were changed.
+- FlareVM confirmation is final **17/17** (16 confirmed, 0 refuted, 1
+  uncertain: `49494f29`, BadImageFormatException, no retry). It confirms the
+  independent static review, including VenomRAT for `10102a03`, MasonRAT for
+  `89f0becb` (family blank), the out-of-scope loaders/droppers/stagers and the
+  benign applications. Snapshot confirmed; `ilspycmd` only; no execution or
+  internet; no labels changed; not merged. Human B4 narrative case studies
+  remain human work.
 - No persona names are used in the thesis documents.
 
 ## What approval would change

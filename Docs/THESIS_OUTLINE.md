@@ -41,8 +41,9 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
    (TypeRef, MemberRef, AssemblyRef, ImplMap, ImportTable); capability
    features; TLSH; cluster-aware evaluation; related .NET malware work.
 3. **Data and labels.** 1,824 rows / 1,228 clusters; seven voters; aggregator;
-   independent static review (30/30, not gold); Hassan 2023 holdout;
-   label-quality audit; gold 30/0; gate definitions and failure.
+   independent static review (30/30, not gold) plus final FlareVM
+   confirmation (17/17: 16 confirmed, 0 refuted, 1 uncertain); Hassan 2023
+   holdout; label-quality audit; gold 30/0; gate definitions and failure.
 4. **Methods.** Capability vocabulary; feature policy; cluster split;
    Stage 1/Stage 2 gates; LightGBM and TLSH kNN; grouped OOF thresholds;
    matched-recall sensitivity; mixed LOCO; cluster bootstrap CIs; abstention;
@@ -56,7 +57,8 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
    Stage 2 eligibility; label audit; CLI parity; Hassan 70/30 ablation preview (not run).
 6. **Discussion and limitations.** Dominant 89-row cluster, 52 AsyncRAT
    clusters, 32 test positives, degenerate train split, threshold transfer,
-   tiny obfuscated subset, independent static review (30/30), no human gold.
+   tiny obfuscated subset, independent static review (30/30), final FlareVM
+   confirmation (17/17; `49494f29` uncertain, no retry), no human gold.
 7. **Conclusion and future work.** Freeze at the measured ceiling; Hassan 70/30 ablation is a
    separate, unapproved ablation; a targeted independent-cluster campaign
    would be needed before any detector claim; no other-family model exists.

@@ -22,6 +22,7 @@ when matplotlib is available.
 | E2 nearest-neighbour retrieval (TLSH / IL / embedding) | `Docs/figures/re_e2_nn.csv` |
 | E3 cluster projection (PCA, 152 clusters) | `Docs/figures/re_e3_projection.csv` |
 | E3 dendrogram (average linkage, cosine) | `Docs/figures/re_e3_dendrogram.csv` |
+| FlareVM confirmation summary (17/17; 16/0/1; cluster flags) | `Docs/figures/flarevm_summary.csv` |
 
 ## Frozen-run figures (Phase 5 diagnostics)
 

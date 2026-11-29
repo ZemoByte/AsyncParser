@@ -193,6 +193,19 @@ only. `437ce822` is `review` (dropper, out of scope); `89f0becb` is MasonRAT
 outside the project vocabulary (family blank); `10102a03` is DcRat vs
 VenomRAT. Not human gold, no labels changed, and not merged.
 
+## FlareVM confirmation (final, not gold)
+
+Final **17/17** rows: **16 confirmed, 0 refuted, 1 uncertain**. `49494f29`
+is uncertain after one `ilspycmd` attempt (`System.BadImageFormatException:
+Illegal tables in compressed metadata`; no retry). Snapshot confirmed;
+`ilspycmd` only; no sample execution; no internet. Confirmed family cases:
+`10102a03` VenomRAT (DB DcRat refuted) and `89f0becb` MasonRAT (outside the
+project vocabulary, family blank). Six out-of-scope loaders/droppers/stagers
+and eight benign applications are confirmed. Seven cluster flags / 55 rows
+remain flags only: `0384e80d` 40, `0a5cf965` 5, `0b1f1f6a` 1, `2a155204` 3,
+`49494f29` 2, `65bbb73e` 2, `6be0d87c` 2. No labels changed; not merged;
+not human gold.
+
 ## Path B D/F limitations (2026-11-29)
 
 - The nested-CV numbers (F1 .976) come from cross-validation over the same

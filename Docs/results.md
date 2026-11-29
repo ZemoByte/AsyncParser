@@ -147,6 +147,18 @@ MasonRAT (outside the project vocabulary, family blank); `10102a03` is DcRat
 vs VenomRAT. The review is **not human gold, not merged, and no labels
 were changed**.
 
+FlareVM confirmation is **final 17/17**: **16 confirmed, 0 refuted, 1
+uncertain**. `49494f29` remains uncertain after one `ilspycmd` attempt
+(`System.BadImageFormatException: Illegal tables in compressed metadata`;
+no retry). Snapshot confirmed; `ilspycmd` only; no sample execution; no
+internet. Confirmed: `10102a03` VenomRAT (DB DcRat refuted); `89f0becb`
+MasonRAT (outside the project vocabulary, family blank); six out-of-scope
+loaders/droppers/stagers; eight benign applications. Seven cluster flags /
+55 rows remain flags only: `0384e80d` 40, `0a5cf965` 5, `0b1f1f6a` 1,
+`2a155204` 3, `49494f29` 2, `65bbb73e` 2, `6be0d87c` 2. This is FlareVM
+confirmation of the independent static review, not human gold; no labels
+changed and not merged.
+
 ## 9. Obfuscation, temporal, gold
 
 - Obfuscation: verified 10/154 (6.5%); unverified rows with an MB-signature

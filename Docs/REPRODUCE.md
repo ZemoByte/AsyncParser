@@ -235,6 +235,18 @@ and diagnostic; the random stratified run is leaky and labelled as such. The
 In each per-status block, `no_family` stays the conflict-category count and
 `no_family_evidence` is the additive evidence-class count.
 
+FlareVM confirmation is final **17/17** (16 confirmed, 0 refuted, 1 uncertain).
+`49494f29` is uncertain after one `ilspycmd` attempt
+(`System.BadImageFormatException: Illegal tables in compressed metadata`; no
+retry). Snapshot confirmed; `ilspycmd` only; no sample execution; no internet.
+The seven cluster flags / 55 rows remain flags only: `0384e80d` 40,
+`0a5cf965` 5, `0b1f1f6a` 1, `2a155204` 3, `49494f29` 2, `65bbb73e` 2,
+`6be0d87c` 2. `10102a03` VenomRAT is confirmed (DB DcRat refuted);
+`89f0becb` MasonRAT is confirmed but stays outside the vocabulary with family
+blank. Out-of-scope loaders/droppers/stagers and benign applications are
+confirmed. This is FlareVM confirmation of the independent static review,
+not human gold; no labels changed and nothing was merged.
+
 ## Prototype CLI (diagnostic)
 
 ```bash
@@ -249,13 +261,25 @@ AsyncRAT-vs-XWorm model on the frozen train matrix and writes only
 uploads or runs the file. Exit codes: 0 scored, 2 abstained, 1 error. Every
 output starts with the NOT VALIDATED banner. See `Docs/CLI.md`.
 
+## Thesis and defense documents
+
+`Docs/THESIS_DRAFT.md` is an AI-assisted draft for author review, not a final
+submission. `Docs/DEFENSE_SLIDES.md`, `Docs/DEFENSE_QA.md` and
+`Docs/DEMO_SCRIPT.md` prepare the author's defense; the implementation does
+not present it. Citation placeholders and author fields must be completed by
+the author.
+
 ## Portable bundle
 
-The portable bundle is **pending a rebuild after the cleanup commit**: the old
-`/tmp` bundle was lost with the machine restart and the code has changed since
-(308 tests, `asyncparser-detect`, native model artifacts). No bundle is
-committed here. Until it is rebuilt and re-verified, use the editable install
-in `README.md`.
+The Phase 19 release bundle for commit `9c21ec2b` plus the working-tree
+handoff overlay is `/tmp/opencode/asyncparser_bundle_release.tar.gz`
+(**14,947,229 bytes**, SHA-256 `2bf9626c7b8941ece9b676763e35e31b4ef166d863ec130c47374e5870eee7c3`). Its sidecar is
+`/tmp/opencode/asyncparser_bundle_release.tar.gz.sha256`.
+The extracted bundle passed **308 tests**, CLI help and a synthetic benign
+abstention smoke; the DB hash and 341 splits match. It excludes `Samples/`,
+`.env`, keys, `Reference/`, `Tools/ObfuscatorRepos/`, `Data/Pipeline/`,
+`Data/MB/`, `.git/`, caches and `*.pyc`. See `Docs/FINAL_HANDOFF.md` and the
+bundle-root `README_BUNDLE.md` / `SHA256SUMS` / `BASE_COMMIT.txt`.
 
 ## Family queue (non-AsyncRAT forks)
 
