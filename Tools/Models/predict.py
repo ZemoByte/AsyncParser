@@ -9,7 +9,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import shutil
 import sqlite3
+import sys
+import textwrap
 from importlib.resources import files
 from pathlib import Path
 
@@ -47,6 +51,59 @@ BANNER = ("NOT VALIDATED — dataset gate failed; research prototype; "
 FAMILY_REASON = "only AsyncRAT vs XWorm is modeled; other families are not"
 FAMILY_SCOPE = ("AsyncRAT", "XWorm")
 FAMILY_DISTANCE = 100
+
+
+def supports_color(stream) -> bool:
+    """Return True only for a color-capable interactive stream."""
+    if "NO_COLOR" in os.environ or os.environ.get("TERM") == "dumb":
+        return False
+    return bool(getattr(stream, "isatty", lambda: False)())
+
+
+def unicode_enabled(stream) -> bool:
+    encoding = getattr(stream, "encoding", None) or ""
+    return "utf" in encoding.lower()
+
+
+def terminal_width(stream=None) -> int:
+    stream = stream or sys.stdout
+    try:
+        width = shutil.get_terminal_size(fallback=(80, 24)).columns
+    except OSError:
+        width = 80
+    return max(40, min(120, width))
+
+
+def wrap(text: str, width: int, indent: str = "") -> list[str]:
+    return textwrap.wrap(
+        str(text), width=max(20, width), subsequent_indent=indent,
+        break_long_words=False, break_on_hyphens=False) or [""]
+
+
+def score_bar(score: float, threshold: float, width: int = 20,
+              unicode_ok: bool = True) -> str:
+    score = max(0.0, min(1.0, float(score)))
+    threshold = max(0.0, min(1.0, float(threshold)))
+    filled = int(round(score * width))
+    marker = int(round(threshold * width))
+    full, empty, tick = ("█", "░", "│") if unicode_ok else ("#", "-", "|")
+    chars = [full if index < filled else empty for index in range(width)]
+    chars[marker] = tick
+    return "".join(chars) + f" {score * 100:5.1f}%"
+
+
+def section(title: str) -> str:
+    return title.upper()
+
+
+def status_line(label: str, value: str, tone: str = "info",
+                stream=None) -> str:
+    stream = stream or sys.stdout
+    colors = {"rat": "31", "benign": "32", "abstain": "33",
+              "error": "31", "info": "36"}
+    if supports_color(stream):
+        value = f"\x1b[{colors.get(tone, '36')}m{value}\x1b[0m"
+    return f"{label:<12}: {value}"
 
 
 class Abstain(Exception):
@@ -307,25 +364,74 @@ def evaluate(path: Path, artifact: dict, family_artifact: dict | None,
     return result
 
 
-def render_text(result: dict) -> str:
-    lines = [BANNER]
+def render_text(result: dict, stream=None,
+                path: Path | None = None) -> str:
+    stream = stream or sys.stdout
+    width = terminal_width(stream)
+    unicode_ok = unicode_enabled(stream) and bool(
+        getattr(stream, "isatty", lambda: False)())
+    dot = "·" if unicode_ok else "-"
+    dash = "—" if unicode_ok else "-"
+    lines = [BANNER, "", f"AsyncParser {dot} static diagnostic"]
+    if path is not None:
+        lines.append(f"{'File':<12}: {path.name}")
+    if result.get("sha256"):
+        lines.append(f"{'SHA-256':<12}: {result['sha256']}")
     stage1 = result["stage1"]
+    lines += ["", section("Stage 1 — RAT vs benign" if unicode_ok
+                          else "Stage 1 - RAT vs benign")]
     if stage1["status"] == "scored":
-        lines.append(f"stage1: score={stage1['score']:.6f} "
-                     f"threshold={stage1['threshold_display']:.3f} "
-                     f"predicted={stage1['predicted']}")
+        tone = "rat" if stage1["predicted"] == "RAT" else "benign"
+        lines.append(status_line(
+            "Score", score_bar(stage1["score"], stage1["threshold"],
+                               unicode_ok=unicode_ok), tone, stream))
+        lines.append(status_line(
+            "Threshold", f"{stage1['threshold_display']:.3f}", "info", stream))
+        lines.append(status_line(
+            "Decision", f"{stage1['predicted']} (diagnostic)", tone, stream))
     else:
-        lines.append(f"stage1: abstain ({stage1['reason']})")
+        lines.append(status_line("Status", "ABSTAIN", "abstain", stream))
+        reason = wrap(stage1["reason"], width, " " * 13)
+        lines.append(status_line("Reason", reason[0], "abstain", stream))
+        lines.extend(" " * 13 + line for line in reason[1:])
     stage2 = result["stage2"]
+    lines += ["", section("Stage 2 — Family" if unicode_ok
+                          else "Stage 2 - Family")]
     if stage2["status"] == "scored":
-        lines.append(f"stage2: AsyncRAT={stage2['AsyncRAT']:.6f} "
-                     f"XWorm={stage2['XWorm']:.6f} "
-                     f"predicted={stage2['predicted']} "
-                     f"({stage2['note']})")
+        lines.append(status_line("Status", "SCORED", "info", stream))
+        lines.append(status_line("AsyncRAT", f"{stage2['AsyncRAT']:.6f}",
+                                 "info", stream))
+        lines.append(status_line("XWorm", f"{stage2['XWorm']:.6f}",
+                                 "info", stream))
+        lines.append(status_line("Decision", stage2["predicted"],
+                                 "info", stream))
+        lines.append(status_line("Note", stage2["note"], "info", stream))
     else:
-        lines.append(f"family abstain: {stage2['reason']}")
-    if result.get("abstain"):
-        lines.append(f"abstain: {result['abstain']}")
+        lines.append(status_line("Status", "ABSTAIN", "abstain", stream))
+        reason = wrap(stage2["reason"], width, " " * 13)
+        lines.append(status_line("Reason", reason[0], "abstain", stream))
+        lines.extend(" " * 13 + line for line in reason[1:])
+    scope = result.get("family_scope")
+    if scope:
+        lines += ["", section("Nearest TLSH reference" if unicode_ok
+                              else "Nearest TLSH reference")]
+        lines.append(status_line("Family", str(scope["nearest_family"]),
+                                 "info", stream))
+        lines.append(status_line("Sample", str(scope["nearest_sha8"]),
+                                 "info", stream))
+        lines.append(status_line("Distance", str(scope["distance"]),
+                                 "info", stream))
+    lines += ["", f"Research prototype {dash} no operational detection claim."]
+    return "\n".join(lines)
+
+
+def render_error(exc: Exception, stream=None) -> str:
+    stream = stream or sys.stdout
+    width = terminal_width(stream)
+    lines = [BANNER, "", section("Error")]
+    message = wrap(str(exc), width, " " * 13)
+    lines.append(status_line("Reason", message[0], "error", stream))
+    lines.extend(" " * 13 + line for line in message[1:])
     return "\n".join(lines)
 
 
@@ -362,16 +468,32 @@ def main() -> int:
                 print(json.dumps({"banner": BANNER, "gate": "FAIL",
                                   "results": results}, indent=2))
             else:
+                unicode_ok = unicode_enabled(sys.stdout) and bool(
+                    getattr(sys.stdout, "isatty", lambda: False)())
+                dot = "·" if unicode_ok else "-"
                 print(BANNER)
-                print("sha8      decision  score      abstain")
+                print()
+                print(f"AsyncParser {dot} static diagnostic")
+                print(f"{'Directory':<12}: {args.dir}")
+                print(f"{'Files':<12}: {len(results)}")
+                print()
+                print(f"{'SHA8':<10}{'STAGE 1':<12}{'SCORE':<12}FAMILY")
+                print(f"{'-' * 8:<10}{'-' * 8:<12}{'-' * 8:<12}{'-' * 8}")
+                scored = 0
                 for result in results:
-                    sha8 = result["sha256"][:8]
-                    if result["stage1"]["status"] == "scored":
-                        print(f"{sha8}  {result['stage1']['predicted']:<8}  "
-                              f"{result['stage1']['score']:.6f}  -")
+                    stage1 = result["stage1"]
+                    if stage1["status"] == "scored":
+                        scored += 1
+                        decision = stage1["predicted"]
+                        score = f"{stage1['score']:.6f}"
                     else:
-                        print(f"{sha8}  abstain   -          "
-                              f"{result['abstain']}")
+                        decision = "ABSTAIN"
+                        score = "-"
+                    family = result["stage2"]["status"].upper()
+                    print(f"{result['sha256'][:8]:<10}{decision:<12}"
+                          f"{score:<12}{family}")
+                print()
+                print(f"Scored: {scored}  Abstained: {len(results) - scored}")
             abstained = sum(result["stage1"]["status"] == "abstain"
                             for result in results)
             return 2 if abstained == len(results) else 0
@@ -381,14 +503,13 @@ def main() -> int:
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
-            print(BANNER)
-            print(f"error: {exc}")
+            print(render_error(exc))
         return 1
     payload = {"banner": BANNER, **result}
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
-        print(render_text(result))
+        print(render_text(result, path=args.file))
     return 0 if result["stage1"]["status"] == "scored" else 2
 
 
