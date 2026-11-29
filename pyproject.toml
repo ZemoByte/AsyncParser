@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asyncparser"
+version = "0.1.0"
+description = "Static capability analysis of .NET AsyncRAT client payloads"
+requires-python = ">=3.10"
+dependencies = [
+  "pyzipper",
+  "rat-king-parser==4.2.4",
+  "dnfile==0.18.0",
+  "pefile==2024.8.26",
+  "tlsh",
+  "numpy==2.5.5",
+  "scipy==1.18.1",
+  "scikit-learn==1.9.1",
+  "lightgbm==4.7.0",
+  "yara-python",
+]
+
+[project.scripts]
+asyncparser-detect = "Tools.Models.predict:cli"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["Tools*"]
+exclude = ["Tools.ObfuscatorRepos*", "Tools.*.tests*"]

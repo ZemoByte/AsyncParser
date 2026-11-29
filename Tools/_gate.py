@@ -10,15 +10,11 @@ and <=50% share, and at least two families must exist.
 from __future__ import annotations
 
 import sqlite3
-import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import load_final_label  # noqa: E402
+from Tools._label_common import load_final_label
 
 STAGE1_MIN_CLUSTERS = 10
 STAGE2_MIN_CLUSTERS = 2

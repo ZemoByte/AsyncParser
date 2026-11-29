@@ -7,11 +7,11 @@ rule sets.  It writes one evidence JSON per sample and never touches labels.
 """
 
 from __future__ import annotations
+from Tools._common import utc_now
 
 import argparse
 import hashlib
 import json
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,12 +19,9 @@ import yara
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._carver_common import iter_samples, sha256_file, write_json  # noqa: E402
-from Tools._versions import EVIDENCE_SCHEMA_VERSION  # noqa: E402
-from Tools._voter_common import evidence_current  # noqa: E402
+from Tools._carver_common import iter_samples, sha256_file, write_json
+from Tools._versions import EVIDENCE_SCHEMA_VERSION
+from Tools._voter_common import evidence_current
 
 DEFAULT_SAMPLES = ROOT / "Samples"
 DEFAULT_OUT = ROOT / "Data"
@@ -33,8 +30,6 @@ SOURCE = "own_yara"
 GROUP = "yara:own"
 
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
 def match_raw(matches) -> dict:
@@ -110,9 +105,6 @@ def main() -> int:
         verdict = "AsyncRAT" if matches else "no_match"
         raw = match_raw(matches)
         raw["class_dir"] = class_name
-        # Own YARA detects the AsyncRAT lineage, including forks.  The
-        # aggregator must not treat this as a family-specific vote that
-        # contradicts a fork-specific voter.
         raw["scope"] = "lineage"
         payload = {
             "schema_version": 1,

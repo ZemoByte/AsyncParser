@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 import dnfile
@@ -16,11 +15,8 @@ import pefile
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._versions import STRUCTURE_SCHEMA_VERSION  # noqa: E402
-from Tools.Pipeline.reuse import can_reuse, output_version  # noqa: E402
+from Tools._versions import STRUCTURE_SCHEMA_VERSION
+from Tools.Pipeline.reuse import can_reuse, output_version
 from Tools._carver_common import iter_samples, sha256_file, write_json, write_marker
 from Tools._pe import is_dotnet
 

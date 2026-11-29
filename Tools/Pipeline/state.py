@@ -8,6 +8,7 @@ fingerprints of upstream stages; mtime alone is never used.
 """
 
 from __future__ import annotations
+from Tools._common import sha256_file
 
 import datetime
 import hashlib
@@ -15,15 +16,11 @@ import json
 import os
 import sqlite3
 import subprocess
-import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._versions import PIPELINE_SCHEMA_VERSION, all_versions  # noqa: E402
+from Tools._versions import PIPELINE_SCHEMA_VERSION, all_versions
 
 STATE_PATH = ROOT / "Data" / "Pipeline" / "state.json"
 
@@ -32,12 +29,6 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def digest_paths(paths: list[Path]) -> str:

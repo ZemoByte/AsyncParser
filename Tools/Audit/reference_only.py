@@ -8,22 +8,19 @@ flags always win, and auto-flags are restored when the evidence changes.
 """
 
 from __future__ import annotations
+from Tools._common import write_json
 
 import argparse
 import json
 import os
 import re
 import sqlite3
-import sys
 from collections import Counter
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import load_final_label  # noqa: E402
+from Tools._label_common import load_final_label
 
 DEFAULT_DATA = ROOT / "Data"
 DEFAULT_LEDGER = ROOT / "Tools" / "MBDownloader" / "samples.db"
@@ -32,12 +29,6 @@ FLAGGABLE = {"verified", "verified_other"}
 AUTO_PREFIX = "file_name:"
 
 
-def write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True),
-                         encoding="utf-8")
-    os.replace(temporary, path)
 
 
 def ledger_names(path: Path) -> dict[str, str]:

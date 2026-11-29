@@ -13,6 +13,7 @@ reported as `pending`, never fatal.
 """
 
 from __future__ import annotations
+from Tools._common import sha256_file
 
 import argparse
 import csv
@@ -20,16 +21,12 @@ import hashlib
 import json
 import sqlite3
 import statistics
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import GOLD_COLUMNS, load_final_label  # noqa: E402
+from Tools._label_common import GOLD_COLUMNS, load_final_label
 
 DEFAULT_DATA = ROOT / "Data"
 DEFAULT_SAMPLES = ROOT / "Samples"
@@ -53,12 +50,6 @@ def display_path(path: Path) -> str:
         return str(path)
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def load_sources(path: Path) -> dict[str, dict]:

@@ -2,6 +2,7 @@
 """Read-only Markdown report for Data/DataSet.db and Data/Clusters."""
 
 from __future__ import annotations
+from Tools._common import sha256_file
 
 import argparse
 import hashlib
@@ -14,13 +15,10 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._label_common import (  # noqa: E402
+from Tools._label_common import (
     lineage_only_verified, load_final_label, load_gold_labels)
-from Tools.Clustering.clusterer import family_of  # noqa: E402
-from Tools._gate import evaluate_gate  # noqa: E402
+from Tools.Clustering.clusterer import family_of
+from Tools._gate import evaluate_gate
 
 DEFAULT_DATA = ROOT / "Data"
 DEFAULT_SAMPLES = ROOT / "Samples"
@@ -32,12 +30,6 @@ def fmt_size(value: float | None) -> str:
     return f"{int(value)} B ({value / 1024:.1f} KiB)"
 
 
-def sha256_file(path: Path) -> str:
-    hasher = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            hasher.update(chunk)
-    return hasher.hexdigest()
 
 
 def sample_index(samples_root: Path) -> dict[str, Path]:

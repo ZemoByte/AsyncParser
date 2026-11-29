@@ -2,6 +2,7 @@
 """Interactive MalwareBazaar sample downloader for an academic dataset."""
 
 from __future__ import annotations
+from Tools._common import ensure_column, utc_now
 
 import argparse
 import csv
@@ -27,9 +28,7 @@ import tlsh
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-from Tools._label_common import FAMILY_MAP, FAMILY_VERDICTS  # noqa: E402
+from Tools._label_common import FAMILY_MAP, FAMILY_VERDICTS
 
 SAMPLES_DIR = ROOT / "Samples"
 ASYNCRAT_DIR = SAMPLES_DIR / "AsyncRAT"
@@ -41,7 +40,7 @@ COMPARISON_DB = TEMP_DIR / "comparison.db"
 
 API_URL = "https://mb-api.abuse.ch/api/v1/"
 ZIP_PASSWORD = b"infected"
-TAG_LIMIT = 500  # the API returns 502 / "error" at the documented max of 1000
+TAG_LIMIT = 500
 DAILY_CAP = 1200
 MAX_ERRORS = 10
 MAX_ATTEMPTS = 5
@@ -91,7 +90,6 @@ def interruptible_sleep(seconds: float) -> None:
         time.sleep(min(1.0, end - time.monotonic()))
 
 
-# ---------------------------------------------------------------- auth / env
 
 def load_auth_key() -> str:
     env_path = next((path for path in (SCRIPT_DIR / ".env", ROOT / ".env")
@@ -113,7 +111,6 @@ def load_auth_key() -> str:
     return auth_key
 
 
-# ---------------------------------------------------------------------- API
 
 def with_watchdog(func, timeout: float):
     """Run a blocking call on a daemon thread; never wait longer than timeout."""
@@ -210,7 +207,6 @@ def get_file(auth_key: str, sha256: str, state: dict) -> bytes:
     raise ApiError(f"get_file: {status}")
 
 
-# ------------------------------------------------------------------ prompts
 
 def prompt_file_types() -> list:
     while True:
@@ -277,17 +273,11 @@ def prompt_rate() -> int:
         return value
 
 
-# ----------------------------------------------------------------- database
 
 def text_field(value) -> str:
     return "" if value is None else str(value)
 
 
-def ensure_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
-    columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
-    if column not in columns:
-        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
-        conn.commit()
 
 
 def init_main_db(conn: sqlite3.Connection) -> None:
@@ -373,8 +363,6 @@ def log_session(conn: sqlite3.Connection, sha256: str, tag: str, file_type: str,
     conn.commit()
 
 
-def utc_now() -> str:
-    return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
 
 
 def log_time() -> str:
@@ -471,7 +459,6 @@ def handle_existing_file(main_conn: sqlite3.Connection, temp_conn: sqlite3.Conne
     return "quarantined"
 
 
-# ------------------------------------------------------------------ filtering
 
 def normalize_type(value) -> str:
     text = str(value or "").strip().lower()
@@ -570,7 +557,6 @@ def build_candidates(temp_conn: sqlite3.Connection, main_conn: sqlite3.Connectio
             "duplicates": duplicates}
 
 
-# --------------------------------------------------------------- download I/O
 
 def download_sample(auth_key: str, sha256: str, file_type: str, dest_dir: Path,
                     state: dict) -> str:
@@ -586,8 +572,6 @@ def download_sample(auth_key: str, sha256: str, file_type: str, dest_dir: Path,
         with open(zip_path, "wb") as handle:
             handle.write(body)
 
-        # User asserted MalwareBazaar always names both the ZIP and its single
-        # inner file with the SHA256; if that is false, it simply cannot be true.
         with pyzipper.AESZipFile(zip_path) as archive:
             archive.setpassword(ZIP_PASSWORD)
             names = [name for name in archive.namelist() if not name.endswith("/")]
@@ -639,7 +623,6 @@ def check_ledger(conn: sqlite3.Connection, dest_dir: Path, file_type: str) -> li
     return missing
 
 
-# ------------------------------------------------------------- export batch
 
 EXPORT_DIR = ROOT / "Data" / "Exports"
 EXPORT_MANIFEST = EXPORT_DIR / "mb_full_selection.json"
@@ -992,7 +975,6 @@ def run_export_batch(auth_key: str, export_path: Path, batch: int,
 
 
 
-# ------------------------------------------------------------------ run loop
 
 def run_poll_loop(auth_key: str, tag: str, dest_dir: Path, file_types: list,
                   rate: int, main_conn: sqlite3.Connection,
@@ -1036,8 +1018,6 @@ def run_poll_loop(auth_key: str, tag: str, dest_dir: Path, file_types: list,
                 raise StopRun("tag query failed; ending run")
             console("RESULT", f"{len(metadata)} rows in {time.monotonic()-query_start:.1f}s")
 
-            # last_seen ordering (user-confirmed) decides which TAG_LIMIT samples
-            # are visible in this window; first_seen orders the download queue below.
             metadata_by_sha = {}
             temp_conn.execute("DELETE FROM poll_cache")
             for item in metadata:
@@ -1186,7 +1166,6 @@ def _record_failure(temp_conn, sha256, file_type, tag, message,
     console("ERROR", f"{sha256[:12]}... {message}")
 
 
-# ---------------------------------------------------------------------- main
 
 def backfill_signature(conn: sqlite3.Connection) -> None:
     ensure_column(conn, "downloads", "signature", "TEXT")
@@ -1223,7 +1202,6 @@ def backfill_signature_from_export(conn: sqlite3.Connection, path: Path) -> dict
             "requested": len(missing)}
 
 
-# ------------------------------------------------------------- family queue
 
 FAMILY_MANIFEST = EXPORT_DIR / "family_selection.json"
 DEFAULT_FAMILIES = SCRIPT_DIR / "families.json"

@@ -19,22 +19,18 @@ import json
 import os
 import sqlite3
 import subprocess
-import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from Tools._versions import (  # noqa: E402
+from Tools._versions import (
     CARVER_SCHEMA_VERSION, EVIDENCE_SCHEMA_VERSION, FEATURE_SCHEMA_VERSION,
     LABEL_SCHEMA_VERSION, PIPELINE_SCHEMA_VERSION, SPLIT_SCHEMA_VERSION,
     STRUCTURE_SCHEMA_VERSION,
 )
-from Tools.Pipeline import state  # noqa: E402
+from Tools.Pipeline import state
 
 DATA = ROOT / "Data"
 SAMPLES = ROOT / "Samples"
@@ -45,8 +41,6 @@ LOCK_DIR = DATA / "Pipeline" / "locks"
 CARVERS = ("TypeRef", "MemberRef", "AssemblyRef", "ImplMap", "ImportTable")
 VOTERS = ("own_yara", "elastic", "malpedia", "malwarebazaar", "yaraify",
           "detect_it_easy")
-# Only the YARAify voter performs an outbound HTTP request. The other voters
-# are local (YARA rules, ledger, DIE binary). Keep this list authoritative.
 NETWORK_STAGES = ("yaraify",)
 FROZEN_DB_SHA256 = "e2db6434824f4f7952c68cda5d31ef538bfcceb122bdaac1cdf64eff1e3d1a75"
 FROZEN_SPLIT_COUNT = 341
@@ -59,7 +53,7 @@ FREEZE_REQUIRED = (
     DATA / "Features" / "test.npz",
     DATA / "Features" / "metadata.json",
     DATA / "Features" / "baseline_results.json",
-    DATA / "Features" / "fixup_results.json",
+    DATA / "Features" / "diagnostics_results.json",
     DATA / "Reports" / "dataset_report.md",
     DATA / "Gold" / "review" / "gold_review_sheet.csv",
     DATA / "Gold" / "gold.csv",
@@ -231,14 +225,7 @@ def _snake(name: str) -> str:
 
 def build_fingerprints(all_stages: list[dict], args, samples_digest: str,
                        ledger_digest: str, sources_digest: str) -> dict:
-    versions = {
-        "label": LABEL_SCHEMA_VERSION, "evidence": EVIDENCE_SCHEMA_VERSION,
-        "carver": CARVER_SCHEMA_VERSION,
-        "structure": STRUCTURE_SCHEMA_VERSION,
-        "feature": FEATURE_SCHEMA_VERSION, "split": SPLIT_SCHEMA_VERSION,
-    }
     fps = {}
-    by_name = {stage["name"]: stage for stage in all_stages}
     for stage in all_stages:
         inputs = {"samples": samples_digest, "ledger": ledger_digest,
                   "sources": sources_digest}
@@ -496,8 +483,6 @@ def _fresh_outputs(outputs: list[Path], started_ns: int) -> tuple[bool, float | 
     if len(mtimes) != len(outputs):
         return False, None
     newest = max(mtimes)
-    # Filesystems with coarse timestamps may round down; 2 s is far below
-    # the age of a stale marker from a previous run.
     return newest >= (started_ns / 1e9) - 2.0, newest
 
 
@@ -513,7 +498,8 @@ def _run_stage(stage: dict, args, entries: dict, fps: dict, jobs: int) -> float:
     try:
         with log_path.open("w", encoding="utf-8") as log:
             proc = subprocess.run(stage["cmd"], cwd=ROOT, stdout=log,
-                                  stderr=subprocess.STDOUT, text=True)
+                                  stderr=subprocess.STDOUT, text=True,
+                                  check=False)
     finally:
         _release_lock(lock_path)
     seconds = time.monotonic() - started
