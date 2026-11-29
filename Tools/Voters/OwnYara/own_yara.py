@@ -12,7 +12,6 @@ from Tools._common import utc_now
 import argparse
 import hashlib
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 import yara

@@ -11,7 +11,6 @@ from Tools._common import write_json
 import argparse
 import csv
 import json
-import os
 import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -250,7 +249,7 @@ def split_stats(rows: list[dict], assignment: dict[str, str],
             "largest_positive_share": largest_positive_share,
             "degenerate": degenerate,
         }
-    for sample_class, total in class_cluster_totals.items():
+    for _sample_class, total in class_cluster_totals.items():
         if total < 10:
             for item in stats.values():
                 item["degenerate"] = True

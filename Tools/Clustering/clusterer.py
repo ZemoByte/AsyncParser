@@ -5,9 +5,6 @@ from __future__ import annotations
 from Tools._common import sha256_file, write_json
 
 import argparse
-import hashlib
-import json
-import os
 import sys
 from pathlib import Path
 

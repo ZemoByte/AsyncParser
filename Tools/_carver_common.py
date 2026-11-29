@@ -4,14 +4,11 @@
 from __future__ import annotations
 from Tools._common import sha256_file, write_json
 
-import hashlib
-import json
-import os
 from pathlib import Path
 
 from Tools._pe import is_dotnet
 
-
+__all__ = ["sha256_file", "write_json", "is_dotnet"]
 
 
 def iter_samples(samples_root: Path):

@@ -156,14 +156,14 @@ def api_post(auth_key: str, fields: dict, binary: bool, state: dict):
         if attempt > 1:
             console("RETRY", f"{fields['query']} attempt {attempt}/{MAX_ATTEMPTS}")
         try:
-            body = with_watchdog(lambda: read_response(request), 35)
+            body = with_watchdog(lambda request=request: read_response(request), 35)
             state["consecutive_429"] = 0
             return body if binary else json.loads(body.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             if exc.code == 429:
                 state["consecutive_429"] += 1
                 if state["consecutive_429"] >= 3:
-                    raise StopRun("HTTP 429 repeated; stopping this run")
+                    raise StopRun("HTTP 429 repeated; stopping this run") from exc
                 header = exc.headers.get("Retry-After")
                 try:
                     delay = max(1, int(header))
@@ -173,7 +173,7 @@ def api_post(auth_key: str, fields: dict, binary: bool, state: dict):
                 interruptible_sleep(delay)
                 continue
             if 400 <= exc.code < 500:
-                raise ApiError(f"HTTP {exc.code}: {exc.reason}")
+                raise ApiError(f"HTTP {exc.code}: {exc.reason}") from exc
             last_error = f"HTTP {exc.code}: {exc.reason}"
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             last_error = f"network error: {exc}"
@@ -1014,8 +1014,8 @@ def run_poll_loop(auth_key: str, tag: str, dest_dir: Path, file_types: list,
                 console("ERROR", f"tag query failed: {exc}")
                 errors += 1
                 if errors > MAX_ERRORS:
-                    raise StopRun("error limit reached")
-                raise StopRun("tag query failed; ending run")
+                    raise StopRun("error limit reached") from exc
+                raise StopRun("tag query failed; ending run") from exc
             console("RESULT", f"{len(metadata)} rows in {time.monotonic()-query_start:.1f}s")
 
             metadata_by_sha = {}

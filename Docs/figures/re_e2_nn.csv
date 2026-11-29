@@ -1,0 +1,4 @@
+representation,precision@1,precision@5,precision@10,recall@1,recall@5,recall@10,queries
+tlsh,0.9286,0.8105,0.7510,0.1335,0.3134,0.4339,210
+il_histogram,0.0095,0.0152,0.0157,0.0048,0.0095,0.0207,210
+mlp_embedding,0.7810,0.6933,0.6752,0.0725,0.2178,0.3537,210

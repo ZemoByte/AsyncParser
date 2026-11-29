@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Diagnostic error analysis for the frozen fixup run.
+"""Diagnostic error analysis for the frozen diagnostic run.
 
 DIAGNOSTIC ONLY — no labels, thresholds or clusters are changed.
 """

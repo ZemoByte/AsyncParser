@@ -36,6 +36,7 @@ THRESHOLD = 100
 
 def load_all():
     train = load_split(FEATURES / "train.npz")
+    val = load_split(FEATURES / "val.npz")
     test = load_split(FEATURES / "test.npz")
     from scipy.sparse import vstack
     return {
@@ -125,6 +126,11 @@ def knn_predict(train_idx, test_idx, data, hashes):
 
 
 def run_loco(data: dict) -> dict:
+    """Legacy four-model LOCO diagnostic.
+
+    Produces the phase4_results.json shape, which is not used for the final
+    tables; diagnostics.run_loco produced the frozen final LOCO.
+    """
     folds = loco_folds(data, positive_only=False)
     hashes = tlsh_map(DATA)
     conn = sqlite3.connect(f"file:{DATA / 'DataSet.db'}?mode=ro", uri=True)
@@ -312,7 +318,7 @@ def stage2(data: dict) -> dict:
                          "WHERE lbl_sts IN ('verified','verified_other')")}
     conn.close()
     decisions, truths = [], []
-    for sha, status, family, cluster in rows:
+    for sha, _status, family, _cluster in rows:
         evidence = DATA / "Aggregated" / f"{sha}.json"
         votes = []
         if evidence.is_file():

@@ -1,0 +1,9 @@
+model,tn,fp,fn,tp
+fresh_lightgbm_at_0.5,18,2,3,29
+frozen_capability_at_0.559,18,2,4,28
+logistic_regression,20,0,3,29
+lightgbm,18,2,3,29
+random_forest,18,2,3,29
+linear_svm,20,0,3,29
+mlp,20,0,4,28
+tlsh_knn,17,3,11,21

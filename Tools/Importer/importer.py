@@ -8,7 +8,6 @@ from __future__ import annotations
 from Tools._common import ensure_column, read_json
 
 import json
-import os
 import sqlite3
 from pathlib import Path
 

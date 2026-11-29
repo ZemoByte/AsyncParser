@@ -5,7 +5,6 @@ from __future__ import annotations
 from Tools._common import sha256_file
 
 import argparse
-import hashlib
 import json
 import sqlite3
 import statistics

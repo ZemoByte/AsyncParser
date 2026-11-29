@@ -160,8 +160,8 @@ def summarize(rows: list[tuple], evidence: list[tuple]) -> dict:
                                 if item["class"] == "multi_source"),
             "other_sources": sum(1 for item in entries
                                  if item["class"] == "other_sources"),
-            "no_family": sum(1 for item in entries
-                             if item["class"] == "no_family"),
+            "no_family_evidence": sum(1 for item in entries
+                                      if item["class"] == "no_family"),
             "config_present": sum(1 for item in entries if item["config"]),
             "lineage_only": sum(1 for item in entries if item["lineage_only"]),
             "no_family_scoped_verdict": sum(
