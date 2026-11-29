@@ -68,7 +68,7 @@ has only 29 test rows. These are diagnostic findings, not a detector result.
 | chapter | evidence |
 |---|---|
 | 1 | `Docs/results.md` §§1, 10; `Docs/THESIS_OUTLINE.md` |
-| 2 | `Docs/DESIGN.md`; Hassan et al. 2023 citation |
+| 2 | `Docs/DESIGN.md`; `Docs/BIBLIOGRAPHY.md` (25 verified/web, 0 placeholders) |
 | 3 | `Data/Audit/label_quality.json`; `Docs/limitations.md`; `Docs/GOLD_AUDIT.md` |
 | 4 | `Tools/Models/diagnostics.py`; `Tools/Features/build_matrix.py`; `Docs/REPRODUCE.md` |
 | 5 | `Data/Features/diagnostics_results.json`; `Docs/figures/*.csv`; `Docs/THESIS_OUTLINE.md` |

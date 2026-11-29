@@ -113,9 +113,9 @@ only as read-only reference material when authoring independent YARA strings
 
 ### 2.2 Malware machine learning
 
-EMBER [CITATION NEEDED] is a widely used feature-based benchmark for Windows
-malware. MalConv [CITATION NEEDED] studies raw-byte neural models. capa
-[CITATION NEEDED] maps static file evidence to behavioural capabilities.
+EMBER [19] is a widely used feature-based benchmark for Windows malware.
+MalConv [20] studies raw-byte neural models. capa [21] maps static file
+evidence to behavioural capabilities.
 These approaches differ from the present work: EMBER and MalConv operate on
 PE-oriented representations, while capa is a rule-based capability tool.
 This thesis uses a deliberately narrow .NET external-reference vocabulary
@@ -130,12 +130,11 @@ hollowing page [16] is relevant to the out-of-scope loader/dropper cases.
 
 ### 2.3 Similarity, gradient boosting and evaluation
 
-TLSH [CITATION NEEDED] is used for approximate similarity and clustering.
-LightGBM [CITATION NEEDED] is the principal gradient-boosted model. YARA
-[CITATION NEEDED] supplies independent static rules for labeling evidence.
-MalwareBazaar [CITATION NEEDED] supplies metadata and signatures. Exact
-bibliographic metadata for these tools was not available locally and is
-marked `[CITATION NEEDED]` rather than invented.
+TLSH [23] is used for approximate similarity and clustering. LightGBM [24]
+is the principal gradient-boosted model. YARA [22] supplies independent
+static rules for labeling evidence. MalwareBazaar [25] supplies metadata and
+signatures; it is cited as an official web resource with no stated
+publication year or venue [25].
 
 Cluster-aware evaluation matters because near-duplicate samples otherwise
 leak across train and test. The implementation therefore groups by
@@ -501,9 +500,9 @@ outputs. The final bundle is CPU-only and excludes samples.
 
 ## 10. Bibliography
 
-Verified entries are marked **verified locally**. Entries without local
-bibliographic metadata are marked **CITATION NEEDED** and must be completed
-by the author before submission.
+Verified entries are marked **verified locally** or **verified web resource**.
+All seven former placeholders are resolved; sources and access dates are
+recorded in `Docs/BIBLIOGRAPHY.md`.
 
 1. **[verified locally]** Hassan, M., Eid, M., Elnems, H., Ahmed, E., Mesak,
    E., and Branco, P. “Detecting Malicious .NET Files Using CLR Header
@@ -557,14 +556,29 @@ by the author before submission.
     reference recorded in `Reference/README.md`.
 18. **[verified locally]** Elastic protections-artifacts rule set, local
     reference copy under `Reference/Elastic/rules/`; Elastic License 2.0.
-19. **[CITATION NEEDED]** EMBER dataset/model paper and exact bibliographic
-    metadata.
-20. **[CITATION NEEDED]** MalConv paper and exact bibliographic metadata.
-21. **[CITATION NEEDED]** capa paper/documentation and exact bibliographic
-    metadata.
-22. **[CITATION NEEDED]** YARA paper/documentation and exact bibliographic
-    metadata.
-23. **[CITATION NEEDED]** TLSH paper and exact bibliographic metadata.
-24. **[CITATION NEEDED]** LightGBM paper and exact bibliographic metadata.
-25. **[CITATION NEEDED]** MalwareBazaar citation and exact bibliographic
-    metadata.
+19. **[verified locally]** Anderson, H. S., and Roth, P. “EMBER: An Open
+    Dataset for Training Static PE Malware Machine Learning Models.”
+    arXiv:1804.04637, 2018. DOI: 10.48550/arXiv.1804.04637.
+    <https://arxiv.org/abs/1804.04637>.
+20. **[verified locally]** Raff, E., Barker, J., Sylvester, J., Brandon, R.,
+    Catanzaro, B., and Nicholas, C. “Malware Detection by Eating a Whole EXE.”
+    arXiv:1710.09435, 2017. DOI: 10.48550/arXiv.1710.09435.
+    <https://arxiv.org/abs/1710.09435>.
+21. **[verified locally]** The FLARE Team. “capa, a tool to identify
+    capabilities in programs and sandbox traces.” Mandiant / Google Cloud,
+    2020-07-16. <https://github.com/mandiant/capa>.
+22. **[verified locally]** Alvarez, V. M. “YARA: The pattern matching swiss
+    knife for malware researchers (and everyone else).” Official project
+    documentation; manual dated 2008-09-22. <https://virustotal.github.io/yara/>.
+23. **[verified locally]** Oliver, J., Cheng, C., and Chen, Y. “TLSH — A
+    Locality Sensitive Hash.” *2013 Fourth Cybercrime and Trustworthy
+    Computing Workshop (CTC)*, IEEE, 2013, pp. 7–13.
+    DOI: 10.1109/CTC.2013.9.
+24. **[verified locally]** Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W.,
+    Ma, W., Ye, Q., and Liu, T.-Y. “LightGBM: A Highly Efficient Gradient
+    Boosting Decision Tree.” *Advances in Neural Information Processing
+    Systems 30*, 2017, pp. 3146–3154.
+    <https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html>.
+25. **[verified web resource]** abuse.ch. “MalwareBazaar.” n.d. Accessed
+    2026-11-29. <https://bazaar.abuse.ch/about/>. Official project page; no
+    formal publication year or venue is stated.

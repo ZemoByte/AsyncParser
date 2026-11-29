@@ -1,7 +1,8 @@
 # Final handoff — AsyncParser cleanup release
 
-**Commit:** `9c21ec2b` on branch `cleanup`. No push or merge has been
-performed; the user owns those actions.
+**Release branch:** `main`. The `cleanup` branch was deleted locally and on
+origin after live verification that it was fully merged. The citation/docs
+commit and push result are recorded in `Data/Audit/fixer_exit.json`.
 
 ## Frozen state
 
@@ -26,10 +27,10 @@ performed; the user owns those actions.
 
 ## Release bundle
 
-- Path: `/tmp/opencode/asyncparser_bundle_release.tar.gz`
-- Size: **14,947,229 bytes**
-- SHA-256: `2bf9626c7b8941ece9b676763e35e31b4ef166d863ec130c47374e5870eee7c3`
-- Sidecar: `/tmp/opencode/asyncparser_bundle_release.tar.gz.sha256`
+- Path: `/tmp/opencode/asyncparser_bundle_final.tar.gz`
+- Size and SHA-256: see the external sidecar
+  `/tmp/opencode/asyncparser_bundle_final.tar.gz.sha256` (the archive hash is
+  only known after packaging).
 - Extracted verification: 308 tests pass; `asyncparser-detect --help` works;
   a synthetic benign fixture prints the **NOT VALIDATED** banner and
   abstains (`rejected_non_dotnet`, exit 2); DB hash and 341 splits match.
@@ -70,12 +71,16 @@ fixtures from `tests/pe_fixtures.py` for smoke tests.
 
 ## Remaining user actions
 
-1. Merge `cleanup` into `main`, then push.
-2. Copy the bundle and its SHA sidecar to the host.
+1. No branch merge remains: `cleanup` was already merged and is deleted.
+   Confirm the pushed `main` commit in `Data/Audit/fixer_exit.json`.
+2. Copy the bundle and its SHA sidecar to the host when a destination is
+   supplied.
 3. Review, edit and submit the AI-assisted thesis draft
-   `Docs/THESIS_DRAFT.md`; complete the university/author/advisor/date and
-   seven citation placeholders. Use `THESIS_OUTLINE.md`, `THESIS_FIGURES.md`,
-   `RE_SIMILARITY.md`, `results.md` and `limitations.md` as evidence.
+   `Docs/THESIS_DRAFT.md`; complete the university/author/advisor/date. The
+   bibliography has **25 verified references/web resources and 0 citation
+   placeholders**, with source/access-date records in `Docs/BIBLIOGRAPHY.md`.
+   Use `THESIS_OUTLINE.md`, `THESIS_FIGURES.md`, `RE_SIMILARITY.md`,
+   `results.md` and `limitations.md` as evidence.
 4. Human B4 narrative case studies remain optional; the FlareVM
    confirmation is final. Do not treat either as gold without a separate
    approved labeling decision.

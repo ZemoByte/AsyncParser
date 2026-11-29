@@ -119,6 +119,7 @@ clusters, splits, gate evaluation and a new commit.
 ## Slide 15 — Reproducibility and demo
 
 - 308 synthetic tests; seed 42; frozen run ids and script hashes recorded.
+- Thesis bibliography: 25 verified references/web resources, 0 placeholders.
 - Static CLI: `asyncparser-detect --help` and three parity-set cases.
 - CPU-only release bundle; no Samples directory; SHA256SUMS included.
 - Every output begins: **NOT VALIDATED — dataset gate failed; research

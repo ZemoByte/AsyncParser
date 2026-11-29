@@ -264,17 +264,19 @@ output starts with the NOT VALIDATED banner. See `Docs/CLI.md`.
 ## Thesis and defense documents
 
 `Docs/THESIS_DRAFT.md` is an AI-assisted draft for author review, not a final
-submission. `Docs/DEFENSE_SLIDES.md`, `Docs/DEFENSE_QA.md` and
-`Docs/DEMO_SCRIPT.md` prepare the author's defense; the implementation does
-not present it. Citation placeholders and author fields must be completed by
+submission. It contains **25 verified references/web resources and no
+citation placeholders**; authoritative sources and the 2026-11-29 access
+date are recorded in `Docs/BIBLIOGRAPHY.md`. `Docs/DEFENSE_SLIDES.md`,
+`Docs/DEFENSE_QA.md` and `Docs/DEMO_SCRIPT.md` prepare the author's defense;
+the implementation does not present it. Author fields must be completed by
 the author.
 
 ## Portable bundle
 
-The Phase 19 release bundle for commit `9c21ec2b` plus the working-tree
-handoff overlay is `/tmp/opencode/asyncparser_bundle_release.tar.gz`
-(**14,947,229 bytes**, SHA-256 `2bf9626c7b8941ece9b676763e35e31b4ef166d863ec130c47374e5870eee7c3`). Its sidecar is
-`/tmp/opencode/asyncparser_bundle_release.tar.gz.sha256`.
+The `cleanup` branch was deleted locally and on origin after live
+verification that it was fully merged into `main`. The final release bundle
+is `/tmp/opencode/asyncparser_bundle_final.tar.gz`; its size and SHA-256 are
+in `/tmp/opencode/asyncparser_bundle_final.tar.gz.sha256`.
 The extracted bundle passed **308 tests**, CLI help and a synthetic benign
 abstention smoke; the DB hash and 341 splits match. It excludes `Samples/`,
 `.env`, keys, `Reference/`, `Tools/ObfuscatorRepos/`, `Data/Pipeline/`,
