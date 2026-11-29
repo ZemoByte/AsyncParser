@@ -61,3 +61,13 @@ Data/*.db
 Data/_staging/
 
 *.egg-info/
+
+# Local author/research materials (retained on disk, not published)
+tests/
+AGENTS.md
+Docs/*.md
+Docs/**/*.md
+Tools/Gold/README.md
+Tools/Voters/DIE/README.md
+Tools/Voters/OwnYara/README.md
+Tools/Voters/README.md
