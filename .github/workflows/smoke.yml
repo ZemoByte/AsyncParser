@@ -16,3 +16,13 @@ jobs:
         run: python -m pip install -e .
       - name: Public smoke test
         run: python tests/test_cli_smoke.py
+
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate model assets
+        run: python Tools/Models/validate_assets.py

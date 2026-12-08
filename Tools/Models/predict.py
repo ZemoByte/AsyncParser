@@ -9,11 +9,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import os
 import shutil
 import sqlite3
 import sys
 import textwrap
+import time
 from importlib.resources import files
 from pathlib import Path
 
@@ -48,9 +50,13 @@ DEFAULT_MODEL = asset_path("capability.json")
 DEFAULT_FAMILY = asset_path("family_asyncrat_xworm.json")
 BANNER = ("NOT VALIDATED — dataset gate failed; research prototype; "
           "not a detector.")
+VALIDATED_BANNER = "VALIDATED — dataset gate passed; diagnostic model"
 FAMILY_REASON = "only AsyncRAT vs XWorm is modeled; other families are not"
 FAMILY_SCOPE = ("AsyncRAT", "XWorm")
 FAMILY_DISTANCE = 100
+MAX_MODEL_BYTES = 50 * 1024 * 1024
+MAX_INPUT_BYTES = 64 * 1024 * 1024
+MAX_PARSE_SECONDS = 10.0
 
 
 def supports_color(stream) -> bool:
@@ -106,6 +112,18 @@ def status_line(label: str, value: str, tone: str = "info",
     return f"{label:<12}: {value}"
 
 
+LOGGER = logging.getLogger("asyncparser")
+
+
+def configure_logging(verbose: bool) -> None:
+    """Send optional diagnostics to stderr; default output is unchanged."""
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
+    LOGGER.handlers[:] = [handler]
+    LOGGER.setLevel(logging.INFO if verbose else logging.WARNING)
+    LOGGER.propagate = False
+
+
 class Abstain(Exception):
     """Raised when the prototype must abstain."""
 
@@ -116,6 +134,8 @@ class InputError(Exception):
 
 def parse_static(data: bytes) -> None:
     """Validate one in-memory PE as a .NET assembly."""
+    if len(data) > MAX_INPUT_BYTES:
+        raise Abstain(f"input_too_large ({len(data)} > {MAX_INPUT_BYTES})")
     try:
         pe = pefile.PE(data=data, fast_load=True)
         pe.parse_data_directories()
@@ -139,19 +159,33 @@ def _carved_values(result: dict | list[str], name: str) -> list[str]:
     return list(result)
 
 
+def _check_budget(started: float) -> None:
+    if time.monotonic() - started > MAX_PARSE_SECONDS:
+        raise Abstain(f"parse_timeout (>{MAX_PARSE_SECONDS:g}s)")
+
+
 def extract(path: Path, artifact: dict,
             data: bytes | None = None) -> tuple[csr_matrix, int, dict]:
     """Extract a capability vector from one read of the input bytes."""
+    started = time.monotonic()
     if data is None:
         data = path.read_bytes()
     parse_static(data)
     typeref = _carved_values(carve_typeref(path, data), "typeref")
+    _check_budget(started)
     memberref = _carved_values(carve_memberref(path, data), "memberref")
+    _check_budget(started)
     values = set(typeref) | set(memberref)
     values.update(_carved_values(carve_assemblyref(path, data), "assemblyref"))
+    _check_budget(started)
     values.update(_carved_values(carve_implmap(path, data), "implmap"))
+    _check_budget(started)
     values.update(_carved_values(carve_imports(path, data), "importtable"))
+    _check_budget(started)
     structure = carve_structure(path, data)
+    _check_budget(started)
+    structure["_ref_counts"] = {"typeref": len(typeref),
+                                "memberref": len(memberref)}
     error = structure.get("parse_error") or structure.get("pe_parse_error")
     if error:
         raise Abstain(f"structure_parse_failure: {error}")
@@ -171,7 +205,35 @@ def extract(path: Path, artifact: dict,
     return X, combined, structure
 
 
+def _shipped_references() -> list[dict]:
+    path = asset_path("family_references.json")
+    if not path.is_file():
+        return []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError):
+        return []
+    rows = payload.get("references") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        return []
+    references = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if not all(key in row for key in ("sha256", "family", "tlsh")):
+            continue
+        if row["family"] not in FAMILY_SCOPE:
+            continue
+        references.append({"sha256": str(row["sha256"]),
+                           "family": str(row["family"]),
+                           "tlsh": str(row["tlsh"])})
+    return references
+
+
 def load_family_references(data_root: Path = ROOT / "Data") -> list[dict]:
+    shipped = _shipped_references()
+    if shipped:
+        return shipped
     db = data_root / "DataSet.db"
     if not db.is_file():
         return []
@@ -233,6 +295,12 @@ class NativeModel:
         probability = np.asarray(self.booster.predict(X), dtype=float)
         return np.column_stack([1.0 - probability, probability])
 
+    def contributions(self, X) -> np.ndarray:
+        raw = self.booster.predict(X, pred_contrib=True)
+        values = np.asarray(raw.toarray() if hasattr(raw, "toarray") else raw,
+                            dtype=float)
+        return values[0][:-1]
+
 
 def _number(value, name: str, low: float = 0.0,
             high: float = 1.0) -> float:
@@ -244,7 +312,50 @@ def _number(value, name: str, low: float = 0.0,
     return number
 
 
-def load_artifact(path: Path) -> dict:
+def _model_allowlist() -> dict:
+    try:
+        payload = json.loads(asset_path("model_allowlist.json").read_text(
+            encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def _verify_model_file(path: Path, allow_untrusted: bool) -> None:
+    if path.stat().st_size > MAX_MODEL_BYTES:
+        raise InputError(f"model file exceeds {MAX_MODEL_BYTES} bytes")
+    if allow_untrusted:
+        return
+    expected = (_model_allowlist().get("models") or {}).get(path.name)
+    if not expected:
+        raise InputError(
+            f"model file not in allowlist: {path.name}; "
+            "pass --allow-untrusted-models to override")
+    if sha256_file(path) != expected:
+        raise InputError(f"model file hash does not match allowlist: {path.name}")
+
+
+def gate_status(artifact: dict | None) -> str:
+    """Trust a PASS only when the manifest carries passing gate evidence."""
+    if not isinstance(artifact, dict) or artifact.get("gate_status") != "PASS":
+        return "FAIL"
+    evidence = artifact.get("gate_evidence")
+    if not isinstance(evidence, dict) or evidence.get("overall") is not True:
+        return "FAIL"
+    stage1 = evidence.get("stage1")
+    stage2 = evidence.get("stage2")
+    if not isinstance(stage1, dict) or stage1.get("ok") is not True:
+        return "FAIL"
+    if not isinstance(stage2, dict) or stage2.get("ok") is not True:
+        return "FAIL"
+    return "PASS"
+
+
+def banner_for(gate: str) -> str:
+    return VALIDATED_BANNER if gate == "PASS" else BANNER
+
+
+def load_artifact(path: Path, allow_untrusted: bool = False) -> dict:
     """Load and validate a native LightGBM manifest and its local text model."""
     if path.suffix == ".joblib":
         raise InputError("joblib inference is disabled; use the native .json manifest")
@@ -266,6 +377,9 @@ def load_artifact(path: Path) -> dict:
     model_path = (path.parent / relative).resolve()
     if model_path.parent != path.parent.resolve():
         raise InputError("model_file escapes the model directory")
+    if not model_path.is_file():
+        raise InputError(f"model file not found: {model_path}")
+    _verify_model_file(model_path, allow_untrusted)
     vocab_size = manifest["vocab_size"]
     if isinstance(vocab_size, bool) or not isinstance(vocab_size, int) \
             or vocab_size <= 0:
@@ -320,11 +434,12 @@ def evaluate(path: Path, artifact: dict, family_artifact: dict | None,
         sha = hashlib.sha256(data).hexdigest()
     except OSError as exc:
         raise InputError(f"read/hash failed: {exc}") from exc
-    result = {"validated": False, "gate": "FAIL", "sha256": sha,
+    gate = gate_status(artifact)
+    result = {"validated": gate == "PASS", "gate": gate, "sha256": sha,
               "stage1": {"status": "abstain"}, "stage2": {"status": "abstain"},
               "abstain": None}
     try:
-        X, combined, _structure = extract(path, artifact, data)
+        X, combined, structure = extract(path, artifact, data)
     except Abstain as exc:
         result["stage1"] = {"status": "abstain", "reason": str(exc)}
         result["stage2"] = {"status": "abstain", "reason": "stage 1 abstained"}
@@ -341,6 +456,24 @@ def evaluate(path: Path, artifact: dict, family_artifact: dict | None,
     }
     result["references"] = {"typeref_memberref": combined,
                             "abstain_threshold": artifact["abstain_threshold"]}
+    counts = structure.get("_ref_counts") or {}
+    evidence = {"raw_reference_counts": {
+        "typeref": counts.get("typeref"), "memberref": counts.get("memberref"),
+        "combined": combined}}
+    model = artifact["model"]
+    if hasattr(model, "contributions"):
+        try:
+            values = np.asarray(model.contributions(X), dtype=float)
+            names = list(artifact["feature_names"])
+            if len(values) == len(names):
+                order = np.argsort(-np.abs(values))[:10]
+                evidence["top_references"] = [
+                    {"feature": names[int(index)],
+                     "contribution": float(values[int(index)])}
+                    for index in order]
+        except Exception as exc:
+            LOGGER.info("contributions unavailable: %s", exc)
+    result["evidence"] = evidence
     reference = nearest_reference(data, references or [])
     if reference:
         result["family_scope"] = {
@@ -360,23 +493,37 @@ def evaluate(path: Path, artifact: dict, family_artifact: dict | None,
                        "other families are not modeled"),
         }
     else:
-        result["stage2"] = family_stage(family_artifact, X)
+        family_input = {**family_artifact,
+                        "abstain_threshold": artifact.get(
+                            "abstain_threshold", 0)}
+        try:
+            family_X, _combined, _structure = extract(
+                path, family_input, data)
+        except Abstain as exc:
+            result["stage2"] = {"status": "abstain", "reason": str(exc)}
+        else:
+            result["stage2"] = family_stage(family_artifact, family_X)
     return result
 
 
 def render_text(result: dict, stream=None,
-                path: Path | None = None) -> str:
+                path: Path | None = None,
+                redact_sha: bool = False,
+                gate: str = "FAIL") -> str:
     stream = stream or sys.stdout
     width = terminal_width(stream)
     unicode_ok = unicode_enabled(stream) and bool(
         getattr(stream, "isatty", lambda: False)())
     dot = "·" if unicode_ok else "-"
     dash = "—" if unicode_ok else "-"
-    lines = [BANNER, "", f"AsyncParser {dot} static diagnostic"]
+    lines = [banner_for(gate), "", f"AsyncParser {dot} static diagnostic"]
     if path is not None:
         lines.append(f"{'File':<12}: {path.name}")
     if result.get("sha256"):
-        lines.append(f"{'SHA-256':<12}: {result['sha256']}")
+        sha = result["sha256"]
+        if redact_sha:
+            sha = sha[:12] + "..."
+        lines.append(f"{'SHA-256':<12}: {sha}")
     stage1 = result["stage1"]
     lines += ["", section("Stage 1 — RAT vs benign" if unicode_ok
                           else "Stage 1 - RAT vs benign")]
@@ -389,6 +536,15 @@ def render_text(result: dict, stream=None,
             "Threshold", f"{stage1['threshold_display']:.3f}", "info", stream))
         lines.append(status_line(
             "Decision", f"{stage1['predicted']} (diagnostic)", tone, stream))
+        top = (result.get("evidence") or {}).get("top_references") or []
+        if top:
+            lines.append("")
+            lines.append(section("Top signals" if unicode_ok else "Top signals"))
+            for item in top[:5]:
+                name = item["feature"]
+                if len(name) > width - 16:
+                    name = name[:width - 19] + "..."
+                lines.append(status_line("Reference", name, "info", stream))
     else:
         lines.append(status_line("Status", "ABSTAIN", "abstain", stream))
         reason = wrap(stage1["reason"], width, " " * 13)
@@ -425,18 +581,34 @@ def render_text(result: dict, stream=None,
     return "\n".join(lines)
 
 
-def render_error(exc: Exception, stream=None) -> str:
+def render_error(exc: Exception, stream=None, gate: str = "FAIL") -> str:
     stream = stream or sys.stdout
     width = terminal_width(stream)
-    lines = [BANNER, "", section("Error")]
+    lines = [banner_for(gate), "", section("Error")]
     message = wrap(str(exc), width, " " * 13)
     lines.append(status_line("Reason", message[0], "error", stream))
     lines.extend(" " * 13 + line for line in message[1:])
     return "\n".join(lines)
 
 
-def _error_payload(exc: Exception) -> dict:
-    return {"banner": BANNER, "validated": False, "gate": "FAIL",
+def resolve_exit_code(results: list[dict], fail_on: str) -> int:
+    """Map results to the legacy/default or selected failure policy."""
+    if fail_on == "none":
+        return 0
+    abstained = sum(result["stage1"]["status"] == "abstain"
+                    for result in results)
+    if fail_on == "any-rat" and any(
+            result["stage1"].get("predicted") == "RAT"
+            for result in results):
+        return 2
+    if abstained == len(results):
+        return 2
+    return 0
+
+
+def _error_payload(exc: Exception, gate: str = "FAIL") -> dict:
+    return {"schema_version": 1, "banner": banner_for(gate),
+            "validated": gate == "PASS", "gate": gate,
             "sha256": None, "stage1": {"status": "error"},
             "stage2": {"status": "error"}, "abstain": None,
             "error": str(exc)}
@@ -448,30 +620,54 @@ def main() -> int:
     group.add_argument("--file", type=Path)
     group.add_argument("--dir", type=Path)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--verbose", action="store_true",
+                        help="log diagnostics to stderr")
+    parser.add_argument("--fail-on",
+                        choices=("all-abstain", "any-rat", "none"),
+                        default="all-abstain")
+    parser.add_argument("--max-files", type=int, default=0,
+                        help="limit --dir scans (0 = all)")
+    parser.add_argument("--redact-sha", action="store_true",
+                        help="shorten SHA-256 in human output")
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--family-model", type=Path, default=DEFAULT_FAMILY)
+    parser.add_argument("--allow-untrusted-models", action="store_true",
+                        help="skip the shipped model hash allowlist")
     args = parser.parse_args()
+    configure_logging(args.verbose)
     try:
-        artifact = load_artifact(args.model)
-        family = (load_artifact(args.family_model)
+        artifact = load_artifact(args.model, args.allow_untrusted_models)
+        family = (load_artifact(args.family_model, args.allow_untrusted_models)
                   if args.family_model.is_file() else None)
         references = load_family_references()
+        gate = gate_status(artifact)
+        banner = banner_for(gate)
+        LOGGER.info("models: %s / %s", args.model, args.family_model)
+        LOGGER.info("family references: %d", len(references))
         if args.dir is not None:
             files_to_scan = sorted(
                 path for path in args.dir.iterdir()
                 if path.is_file() and path.suffix.lower() == ".exe")
+            if args.max_files < 0:
+                raise InputError("--max-files must be non-negative")
+            if args.max_files:
+                files_to_scan = files_to_scan[:args.max_files]
             if not files_to_scan:
                 raise InputError(f"no .exe files found in {args.dir}")
             results = [evaluate(path, artifact, family, references)
                        for path in files_to_scan]
+            for path, result in zip(files_to_scan, results):
+                LOGGER.info("file=%s stage1=%s", path.name,
+                            result["stage1"]["status"])
             if args.json:
-                print(json.dumps({"banner": BANNER, "gate": "FAIL",
-                                  "results": results}, indent=2))
+                print(json.dumps({"schema_version": 1, "banner": banner,
+                                  "gate": gate, "results": results},
+                                 indent=2))
             else:
                 unicode_ok = unicode_enabled(sys.stdout) and bool(
                     getattr(sys.stdout, "isatty", lambda: False)())
                 dot = "·" if unicode_ok else "-"
-                print(BANNER)
+                print(banner)
                 print()
                 print(f"AsyncParser {dot} static diagnostic")
                 print(f"{'Directory':<12}: {args.dir}")
@@ -494,23 +690,25 @@ def main() -> int:
                           f"{score:<12}{family}")
                 print()
                 print(f"Scored: {scored}  Abstained: {len(results) - scored}")
-            abstained = sum(result["stage1"]["status"] == "abstain"
-                            for result in results)
-            return 2 if abstained == len(results) else 0
+            return resolve_exit_code(results, args.fail_on)
         result = evaluate(args.file, artifact, family, references)
+        LOGGER.info("file=%s stage1=%s", args.file.name,
+                    result["stage1"]["status"])
     except (InputError, OSError) as exc:
-        payload = _error_payload(exc)
+        error_gate = locals().get("gate", "FAIL")
+        payload = _error_payload(exc, gate=error_gate)
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
-            print(render_error(exc))
+            print(render_error(exc, gate=error_gate))
         return 1
-    payload = {"banner": BANNER, **result}
+    payload = {"schema_version": 1, "banner": banner, **result}
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
-        print(render_text(result, path=args.file))
-    return 0 if result["stage1"]["status"] == "scored" else 2
+        print(render_text(result, path=args.file,
+                          redact_sha=args.redact_sha, gate=gate))
+    return resolve_exit_code([result], args.fail_on)
 
 
 def cli() -> None:

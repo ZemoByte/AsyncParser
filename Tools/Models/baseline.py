@@ -4,12 +4,16 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import sys
+import uuid
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
+import joblib
 import numpy as np
 import tlsh
 from scipy.sparse import csr_matrix, hstack
@@ -345,12 +349,56 @@ def validity_report(train: dict, test: dict, results: list[dict],
     }
 
 
+def save_capability_artifact(model, train: dict, features_dir: Path,
+                             path: Path) -> dict:
+    """Persist the capability-only model without retuning frozen thresholds."""
+    feature_info = json.loads(
+        (features_dir / "feature_names.json").read_text(encoding="utf-8"))
+    vocab_size = int(feature_info["vocab_size"])
+    feature_names = list(feature_info["feature_names"][:vocab_size])
+    previous = {}
+    if path.is_file():
+        try:
+            previous = joblib.load(path)
+        except Exception:
+            previous = {}
+    payload = {
+        "schema": "capability_model_v1",
+        "model_type": "lightgbm",
+        "model": model,
+        "vocab_size": vocab_size,
+        "feature_names": feature_names,
+        "threshold": float(previous.get("threshold", 0.559)),
+        "threshold_exact": float(previous.get("threshold_exact",
+                                              0.559490936548379)),
+        "threshold_source": "frozen Phase 5 value; not retuned",
+        "abstain_threshold": int(previous.get("abstain_threshold", 357)),
+        "abstain_source": previous.get("abstain_source",
+                                       "Data/Features/abstention.json"),
+        "run_id": uuid.uuid4().hex,
+        "script_sha256": hashlib.sha256(
+            Path(__file__).read_bytes()).hexdigest(),
+        "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "feature_policy": "capability",
+        "training_rows": int(len(train["y"])),
+        "positive_rows": int(np.sum(train["y"])),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(payload, path)
+    return {key: value for key, value in payload.items()
+            if key not in ("model", "feature_names")}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Stage 1 baselines")
     parser.add_argument("--features", type=Path, default=DEFAULT_FEATURES)
     parser.add_argument("--data-root", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--save-capability", type=Path, default=None,
+                        help="write the retrained capability joblib")
     args = parser.parse_args()
+    if args.save_capability and not HAS_LIGHTGBM:
+        raise RuntimeError("--save-capability requires lightgbm")
     metadata_path = args.features / "metadata.json"
     if metadata_path.is_file():
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
@@ -405,6 +453,11 @@ def main() -> int:
         test_cap = {**test, "X": test["X"][:, :test["vocab_size"]]}
         results.append(run_model("lightgbm_capability_only", capability,
                                  train_cap, test_cap))
+        if args.save_capability:
+            summary = save_capability_artifact(
+                capability, train_cap, args.features, args.save_capability)
+            print("saved capability: " + json.dumps(summary),
+                  file=sys.stderr)
         structural = lgb.LGBMClassifier(
             n_estimators=200, learning_rate=0.05, num_leaves=31,
             random_state=args.seed, n_jobs=4, verbosity=-1,

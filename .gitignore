@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 Samples/
 *.exe
 *.dll
@@ -19,6 +21,8 @@ Samples/
 __pycache__/
 *.pyc
 *.pyo
+.venv/
+venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -52,9 +56,9 @@ Data/Gold/review_sheet.md
 Data/Gold/review/
 Data/Pipeline/
 Data/Pipeline/logs/
+Data/MB/
+Data/Models/
 Data/Reports/
-
-Data/Models/*.joblib
 
 Data/*.db
 
@@ -66,8 +70,10 @@ Data/_staging/
 tests/*
 !tests/test_cli_smoke.py
 AGENTS.md
+CONTRIBUTING.md
 Docs/*.md
 Docs/**/*.md
+Docs/*.json
 Tools/Gold/README.md
 Tools/Voters/DIE/README.md
 Tools/Voters/OwnYara/README.md
@@ -76,6 +82,9 @@ Tools/Voters/README.md
 SETUP_AND_DEVELOPER_SUGGESTIONS.md
 SETUP_AND_DEVELOPER_SUGGESTIONS_PART2.md
 Tools/MBDownloader/*.db
-Data/Models/*.json
-Data/Models/*.txt
+
 build/
+dist/
+*.whl
+.coverage
+htmlcov/
