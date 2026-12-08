@@ -12,13 +12,32 @@ import pefile
 from Tools._pe import is_dotnet
 
 __all__ = ["sha256_file", "write_json", "is_dotnet",
-           "carve_result", "parse_dnfile", "parse_pefile"]
+           "carve_result", "parse_dnfile", "parse_pefile", "table_too_large"]
+
+MAX_VALUE_LENGTH = 4096
+MAX_TABLE_ROWS = 200_000
 
 
 def carve_result(values=(), error: str | None = None) -> dict:
     """Return the shared carver status/value/error shape."""
-    return {"ok": error is None, "values": sorted(set(values)),
+    cleaned = set()
+    for value in values:
+        text = str(value)
+        if len(text) > MAX_VALUE_LENGTH:
+            return {"ok": False, "values": [],
+                    "error": f"value_too_long: {len(text)}"}
+        cleaned.add(text)
+    return {"ok": error is None, "values": sorted(cleaned),
             "error": error}
+
+
+def table_too_large(table) -> bool:
+    if table is None:
+        return False
+    try:
+        return len(table) > MAX_TABLE_ROWS
+    except TypeError:
+        return True
 
 
 def parse_dnfile(path: Path, data: bytes | None = None):

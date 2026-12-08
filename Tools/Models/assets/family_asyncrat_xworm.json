@@ -1,6 +1,92 @@
 {
   "model_file": "family_asyncrat_xworm.txt",
   "format": "lightgbm-text",
+  "feature_set": "capability_vocab_only",
+  "structural_policy": null,
+  "provenance_status": "legacy_frozen_unverified",
+  "original_script_tracked": false,
+  "original_script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
+  "current_export_script_sha256": "d7a61bb4856e9fe9ff1119523f20f1862f94ce21fa442ed9c95f38f902969180",
+  "input_hashes": {
+    "capability_joblib": "bc1e5b89a6bc14578380db10b842348df825f63754dbbac3693326fc129ff279",
+    "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
+  },
+  "training_reproducible": false,
+  "seed": 42,
+  "git_commit": "8f60808995a3507b2581ddac95491558fd4179e5",
+  "export_command": "Tools/Models/export_model.py",
+  "gate_status": "FAIL",
+  "gate_evidence": {
+    "thresholds": {
+      "stage1_min_clusters": 10,
+      "stage2_min_clusters": 2,
+      "max_share": 50.0,
+      "min_families": 2
+    },
+    "stage1": {
+      "asyncrat": {
+        "rows": 154,
+        "clusters": 110,
+        "largest": 17,
+        "share": 11.03896103896104,
+        "ok": true
+      },
+      "benign": {
+        "rows": 129,
+        "clusters": 70,
+        "largest": 19,
+        "share": 14.728682170542635,
+        "ok": true
+      },
+      "ok": true
+    },
+    "stage2": {
+      "families": {
+        "AsyncRAT": {
+          "rows": 154,
+          "clusters": 110,
+          "largest": 17,
+          "share": 11.03896103896104,
+          "ok": true
+        },
+        "DcRat": {
+          "rows": 1,
+          "clusters": 1,
+          "largest": 1,
+          "share": 100.0,
+          "ok": false
+        },
+        "QuasarRAT": {
+          "rows": 4,
+          "clusters": 3,
+          "largest": 2,
+          "share": 50.0,
+          "ok": true
+        },
+        "VenomRAT": {
+          "rows": 5,
+          "clusters": 5,
+          "largest": 1,
+          "share": 20.0,
+          "ok": true
+        },
+        "XWorm": {
+          "rows": 49,
+          "clusters": 36,
+          "largest": 4,
+          "share": 8.16326530612245,
+          "ok": true
+        }
+      },
+      "ok": false
+    },
+    "overall": false,
+    "reasons": [
+      "stage 2: AsyncRAT 110/11.0%, DcRat 1/100.0%, QuasarRAT 3/50.0%, VenomRAT 5/20.0%, XWorm 36/8.2%"
+    ],
+    "source": "Data/DataSet.db",
+    "computed_at": "2026-12-08T20:28:14+00:00"
+  },
   "schema": "family_model_v2",
   "model_type": "lightgbm-text",
   "vocab_size": 2312,
@@ -2327,14 +2413,5 @@
   "note": "diagnostic AsyncRAT vs XWorm only; not a family model",
   "run_id": "c7a21a6c37f14f5aabcc821dd26729cd",
   "script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
-  "trained_at": "2026-11-28T17:54:39+00:00",
-  "feature_set": "capability_vocab_only",
-  "structural_policy": null,
-  "provenance_status": "legacy_frozen_unverified",
-  "original_script_tracked": false,
-  "current_export_script_sha256": "a42dd2b1402426b47771bbdf57e2fe111191ea840c39a39d0f2040ee88b3bd49",
-  "input_hashes": {
-    "capability_joblib": "db9bc1c7dedf4efbfc97e613baf9b0e87d94b8b56dd1b06cc6dbb8396139fd59",
-    "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
-  }
+  "trained_at": "2026-11-28T17:54:39+00:00"
 }

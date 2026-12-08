@@ -14,8 +14,8 @@ import json
 from Tools._versions import CARVER_SCHEMA_VERSION
 from Tools.Pipeline.reuse import can_reuse, output_version
 from Tools._carver_common import (carve_result, is_dotnet, iter_samples,
-                                   parse_dnfile, sha256_file, write_json,
-                                   write_marker)
+                                   parse_dnfile, sha256_file, table_too_large,
+                                   write_json, write_marker)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
@@ -46,6 +46,8 @@ def carve(path: Path, data: bytes | None = None) -> dict:
         return carve_result(error=error)
     if pe.net is None or pe.net.mdtables is None:
         return carve_result()
+    if table_too_large(getattr(pe.net.mdtables, "MemberRef", None)):
+        return carve_result(error="table_too_large: MemberRef")
     values = set()
     for item in pe.net.mdtables.MemberRef or []:
         class_row = getattr(getattr(item, "Class", None), "row", None)

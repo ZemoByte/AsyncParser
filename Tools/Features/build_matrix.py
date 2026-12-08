@@ -148,7 +148,7 @@ def build_arrays(rows: list[dict], splits: dict[str, str],
         y.append(1 if row["label"] == "positive" else 0)
         groups.append(row["cluster_id"])
     presence = csr_matrix(
-        (np.ones(len(presence_rows), dtype=np.int8),
+        (np.ones(len(presence_rows), dtype=np.float32),
          (presence_rows, presence_cols)),
         shape=(len(ordered), len(vocab)),
     )
@@ -190,8 +190,6 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--vocab-out", type=Path, default=DEFAULT_VOCAB)
     parser.add_argument("--min-clusters", type=int, default=3)
-    parser.add_argument("--seed", type=int, default=SEED,
-                        help="recorded only; partitioning is deterministic")
     parser.add_argument("--feature-policy", choices=("all", "policy"),
                         default="all")
     args = parser.parse_args()
@@ -243,7 +241,7 @@ def main() -> int:
         "positives": int(arrays["y"].sum()),
         "clusters": len({row["cluster_id"] for row in rows}),
         "vocab_size": len(vocab),
-        "seed": args.seed,
+        "seed": SEED,
         "seed_usage": "recorded_only_deterministic",
         "min_clusters": args.min_clusters,
         "feature_policy": args.feature_policy,

@@ -14,8 +14,8 @@ import json
 from Tools._versions import CARVER_SCHEMA_VERSION
 from Tools.Pipeline.reuse import can_reuse, output_version
 from Tools._carver_common import (carve_result, is_dotnet, iter_samples,
-                                   parse_pefile, sha256_file, write_json,
-                                   write_marker)
+                                   parse_pefile, sha256_file, table_too_large,
+                                   write_json, write_marker)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
@@ -35,8 +35,11 @@ def carve(path: Path, data: bytes | None = None) -> dict:
     try:
         if not hasattr(pe, "DIRECTORY_ENTRY_COM_DESCRIPTOR"):
             return carve_result()
+        entries = getattr(pe, "DIRECTORY_ENTRY_IMPORT", []) or []
+        if table_too_large(entries):
+            return carve_result(error="table_too_large: ImportTable")
         values = set()
-        for entry in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []) or []:
+        for entry in entries:
             dll = ""
             try:
                 dll = entry.dll.decode("ascii", "replace").rstrip("\x00")

@@ -1,0 +1,2 @@
+model,rows,positives,f1_0.5,pr_auc,roc_auc,f1_ci_low,f1_ci_high
+capability_only_retrained,52,32,0.906250,0.991723,0.986577,0.823433,0.969760

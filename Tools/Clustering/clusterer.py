@@ -107,6 +107,16 @@ def tls_pair_match(a: str, b: str, hashes: dict, threshold: int) -> bool:
         return False
 
 
+def cluster_pair_match(tls_match: bool, config_a: frozenset,
+                       config_b: frozenset) -> bool:
+    """Intended rule: TLSH and shared config, or TLSH fallback for no-config rows."""
+    if config_a and config_b:
+        return bool(tls_match and (config_a & config_b))
+    if not config_a and not config_b:
+        return bool(tls_match)
+    return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Cluster payload samples by TLSH and config keys")
     parser.add_argument("--samples-root", type=Path, default=DEFAULT_SAMPLES)
@@ -185,10 +195,7 @@ def main() -> int:
                 continue
             tls_match = tls_pair_match(a, b, hashes, threshold)
             ca, cb = configs.get(a, frozenset()), configs.get(b, frozenset())
-            config_match = False
-            if is_dotnet_map[a] and is_dotnet_map[b]:
-                config_match = bool(ca and cb and (ca & cb))
-            if tls_match or config_match:
+            if cluster_pair_match(tls_match, ca, cb):
                 ra, rb = find(a), find(b)
                 if ra != rb:
                     fam_a = {families[m] for m in shas if find(m) == ra and families[m]}
