@@ -132,8 +132,13 @@ def main() -> int:
 
     sample_list = []
     for class_dir in (samples_root / "AsyncRAT",
+                      samples_root / "DcRat",
+                      samples_root / "XWorm",
+                      samples_root / "QuasarRAT",
+                      samples_root / "VenomRAT",
                       samples_root / "OtherMalwares",
-                      samples_root / "Benign"):
+                      samples_root / "Benign",
+                      samples_root / "_incoming"):
         if not class_dir.is_dir():
             continue
         for path in sorted(class_dir.iterdir()):
