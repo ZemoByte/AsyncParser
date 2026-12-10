@@ -62,13 +62,22 @@ def parse_pefile(path: Path, data: bytes | None = None):
 
 def iter_samples(samples_root: Path):
     for class_dir in (samples_root / "AsyncRAT",
+                      samples_root / "DcRat",
+                      samples_root / "XWorm",
+                      samples_root / "QuasarRAT",
+                      samples_root / "VenomRAT",
                       samples_root / "OtherMalwares",
-                      samples_root / "Benign"):
+                      samples_root / "Benign",
+                      samples_root / "_incoming"):
         if not class_dir.is_dir():
             continue
+        # AsyncRAT and Benign keep their class-output directories; all other
+        # families share OtherMalwares so the importer's class DBs remain
+        # unchanged.
+        output_class = class_dir.name if class_dir.name in {"AsyncRAT", "Benign"} else "OtherMalwares"
         for path in sorted(class_dir.iterdir()):
             if path.is_file():
-                yield class_dir.name, path
+                yield output_class, path
 
 
 

@@ -8,12 +8,12 @@
   "original_script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
   "current_export_script_sha256": "d7a61bb4856e9fe9ff1119523f20f1862f94ce21fa442ed9c95f38f902969180",
   "input_hashes": {
-    "capability_joblib": "05a638cfc67cad5b67f1b67c85a1edccc86d39867acecdb7884a532ee38cc7ff",
+    "capability_joblib": "2e095a54acddbf0e821b5c27747e3b3e1855b8869976bb7ee5fc9528eb7ffb2d",
     "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
   },
   "training_reproducible": false,
   "seed": 42,
-  "git_commit": "f8e1410d2aaebee986e4181c9d62056859ca227a",
+  "git_commit": "96741c4bff99ce4112f35888f1a9903cbe55e479",
   "export_command": "Tools/Models/export_model.py",
   "gate_status": "PASS",
   "gate_evidence": {
@@ -50,10 +50,10 @@
           "ok": true
         },
         "DcRat": {
-          "rows": 2,
-          "clusters": 2,
+          "rows": 7,
+          "clusters": 7,
           "largest": 1,
-          "share": 50.0,
+          "share": 14.285714285714286,
           "ok": true
         },
         "QuasarRAT": {
@@ -83,7 +83,7 @@
     "overall": true,
     "reasons": [],
     "source": "Data/DataSet.db",
-    "computed_at": "2026-12-10T20:21:21+00:00"
+    "computed_at": "2026-12-10T21:25:11+00:00"
   },
   "schema": "family_model_v2",
   "model_type": "lightgbm-text",

@@ -16,7 +16,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-DEFAULT_PACKET = ROOT / "Docs" / "Defense" / "GOLD_LABELING_PACKET.csv"
+DEFAULT_PACKET = ROOT / "Docs" / "Evidence" / "GOLD_LABELING_PACKET.csv"
 DEFAULT_EVIDENCE = ROOT / "Data" / "Evidence"
 
 POSITIVE_LABELS = {"in_scope_asyncrat_client", "in_scope_rat_client"}

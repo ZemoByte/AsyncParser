@@ -44,8 +44,8 @@ CARVERS = ("TypeRef", "MemberRef", "AssemblyRef", "ImplMap", "ImportTable")
 VOTERS = ("own_yara", "elastic", "malpedia", "malwarebazaar", "yaraify",
           "detect_it_easy")
 NETWORK_STAGES = ("yaraify",)
-FROZEN_DB_SHA256 = "d1124b752d1ac4f2dd6e16f47b886b8e3a7c4aa2386a6b19da286aa605725663"
-FROZEN_SPLIT_COUNT = 343
+FROZEN_DB_SHA256 = "4a88bdf0d874c6a35e65de115c42a273d81e993c217bf6d8066a34c872f964de"
+FROZEN_SPLIT_COUNT = 348
 FROZEN_GOLD_ROWS = 30
 FREEZE_REQUIRED = (
     DATA / "DataSet.db",
