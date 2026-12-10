@@ -44,8 +44,8 @@ CARVERS = ("TypeRef", "MemberRef", "AssemblyRef", "ImplMap", "ImportTable")
 VOTERS = ("own_yara", "elastic", "malpedia", "malwarebazaar", "yaraify",
           "detect_it_easy")
 NETWORK_STAGES = ("yaraify",)
-FROZEN_DB_SHA256 = "bcc89ebebd2403fbb32144ac58e63abbe7763e0a9a33b3b29c429c0c1d168739"
-FROZEN_SPLIT_COUNT = 342
+FROZEN_DB_SHA256 = "d1124b752d1ac4f2dd6e16f47b886b8e3a7c4aa2386a6b19da286aa605725663"
+FROZEN_SPLIT_COUNT = 343
 FROZEN_GOLD_ROWS = 30
 FREEZE_REQUIRED = (
     DATA / "DataSet.db",
@@ -454,8 +454,8 @@ def freeze_check() -> int:
     from Tools._gate import evaluate_gate
     gate = evaluate_gate(DATA)
     print(f"  gate: {'PASS' if gate['overall'] else 'FAIL'}")
-    if gate["overall"]:
-        problems.append("gate is PASS; expected FAIL")
+    if not gate["overall"]:
+        problems.append("gate is FAIL; expected PASS")
     gold_rows = []
     gold_path = DATA / "Gold" / "gold.csv"
     if gold_path.is_file():

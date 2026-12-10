@@ -25,10 +25,16 @@ class PublicSmokeTests(unittest.TestCase):
                 text=True, check=False)
         self.assertEqual(proc.returncode, 2, proc.stderr)
         payload = json.loads(proc.stdout)
-        self.assertIn("NOT VALIDATED", payload["banner"])
-        self.assertEqual(payload["gate"], "FAIL")
+        artifact = predict.load_artifact(predict.DEFAULT_MODEL)
+        gate = predict.gate_status(artifact)
+        self.assertEqual(payload["gate"], gate)
+        self.assertEqual(payload["banner"], predict.banner_for(gate))
         self.assertEqual(payload["stage1"]["status"], "abstain")
         self.assertTrue(payload["abstain"])
+        self.assertIn(predict.BANNER,
+                      predict.render_error(ValueError("forced"), gate="FAIL"))
+        self.assertIn(predict.VALIDATED_BANNER,
+                      predict.render_error(ValueError("forced"), gate="PASS"))
 
     def test_native_manifests_match_boosters(self):
         capability = predict.load_artifact(predict.DEFAULT_MODEL)

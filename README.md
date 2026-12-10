@@ -8,31 +8,34 @@ intended for research and education, not operational deployment.
 
 ## Status
 
-**Research prototype — NOT VALIDATED. The overall dataset gate is FAIL.**
+**Research prototype — dataset gate PASS; diagnostic model; not a real-world
+detector.**
 
 The **Stage 1 RAT-vs-benign data-composition gate passes** on the current
-1,826-row snapshot after config-based reclustering: AsyncRAT 154 rows / 110
-clusters / largest 17 = 11.04%; active benign 129 / 70 / 19 = 14.7%.
+**1,827-row / 1,317-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
+largest 17 = 11.04%; active benign 129 / 70 / 19 = 14.7%.
 **Stage 1 PASS is a dataset-composition gate (cluster count/share), not model
-validation.** The headline test F1 .9062 is inflated by **9 near-duplicate
-test clusters** (9/51; 8 with capability Jaccard >= 0.99; 9/32 = 28.1% of
-test positives); the conservative
-leakage-adjusted F1 is **.8696 on 23 positives** (.8750 on 24 if only the 8
-near-identical rows are dropped). Coverage is limited: **464/704 benign rows
-abstain (65.9%)**; the test split covers **45/52 (86.5%)** under the CLI
-external-reference rule (47/52 = 90.4% by total structure counts; 4 test
-positives abstain).
+validation.** The capability model's test F1 is **.9231** (precision .9091,
+recall .9375; PR-AUC .9936, ROC-AUC .9889) on **32 test positives**. It is
+inflated by **10 near-duplicate test clusters** (10/51 by TLSH <=100; 7 with
+capability Jaccard >= 0.99). The conservative leakage-adjusted F1 is
+**.8889 on 22 positives** (drop all 10) or **.9020 on 25** (drop the 7
+Jaccard >= 0.99 rows). Coverage is limited: **464/704 benign rows abstain
+(65.9%)**; the test split covers **43/52 (82.7%)** under the CLI
+external-reference rule (26/32 positives; 6 positives and 3 negatives
+abstain).
 
-**Stage 2 is partial**: QuasarRAT 4/3/50%, XWorm 49/36/8.2% and VenomRAT
-5/5/20% pass; DcRat is **1/1/100%** (one row / one cluster) and is
-**excluded** for insufficient independent evidence. The single DcRat
-candidate remains under a MalwareBazaar DcRat vs YARAify XWorm conflict and
-is not used. The overall gate remains **FAIL**, so the CLI stays **NOT
-VALIDATED**. Clusters use TLSH distance plus a shared parsed config value
-(mutex, AES key or C2 host), with a TLSH-only fallback for rows without
-parsed config; the old 89-row component splits into 57 clusters and 18 rows
-use the fallback. The Stage 1 model was retrained on the resulting 342-row
-split; Stage 2 remains the narrow AsyncRAT-vs-XWorm diagnostic. This is not a validated detector or a real-world detection claim.
+**Stage 2 now passes** on the composition gate: QuasarRAT 4/3/50%, XWorm
+49/36/8.2%, VenomRAT 5/5/20%, and **DcRat 2/2/50%** (two rows / two
+clusters / largest 1). The new DcRat row is `verified_other` with independent
+MalwareBazaar medium and RKP strong/config evidence in a new cluster; this is
+a **two-row family**, not a fitted DcRat model. The overall gate is **PASS**,
+so the CLI banner is **VALIDATED — dataset gate passed; diagnostic model**.
+Clusters use TLSH distance plus a shared parsed config value (mutex, AES key
+or C2 host), with a TLSH-only fallback for rows without parsed config. The
+Stage 1 model was retrained on the resulting **343-row** split; Stage 2
+remains the narrow AsyncRAT-vs-XWorm diagnostic (plus reference neighbors).
+This is not a validated detector or a real-world detection claim.
 
 ## Safety
 
@@ -84,7 +87,7 @@ is `python3 -m Tools.Models.predict`.
 Every output begins with:
 
 ```text
-NOT VALIDATED — dataset gate failed; research prototype; not a detector.
+VALIDATED — dataset gate passed; diagnostic model
 ```
 
 The banner is derived from the packaged gate evidence. A manifest that claims
@@ -106,7 +109,7 @@ neighbour is available.
 Example human output:
 
 ```text
-NOT VALIDATED — dataset gate failed; research prototype; not a detector.
+VALIDATED — dataset gate passed; diagnostic model.
 
 AsyncParser - static diagnostic
 File        : sample.exe

@@ -8,9 +8,9 @@
     "training_script": "Tools/Models/baseline.py",
     "training_script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
     "original_script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
-    "training_data_sha256": "1910a6039cae484092433c94d9f5bd70dce0dabb8b088988bea498f2bbd69ae3",
+    "training_data_sha256": "ffadee12a900297a3eccd7d5120ac7a12548b599825f57e0c531f6a4e1df6fcf",
     "input_hashes": {
-      "capability_joblib": "bc1e5b89a6bc14578380db10b842348df825f63754dbbac3693326fc129ff279",
+      "capability_joblib": "05a638cfc67cad5b67f1b67c85a1edccc86d39867acecdb7884a532ee38cc7ff",
       "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
     },
     "threshold": 0.559,
@@ -24,13 +24,13 @@
     "training_reproducible": false,
     "original_script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
     "input_hashes": {
-      "capability_joblib": "bc1e5b89a6bc14578380db10b842348df825f63754dbbac3693326fc129ff279",
+      "capability_joblib": "05a638cfc67cad5b67f1b67c85a1edccc86d39867acecdb7884a532ee38cc7ff",
       "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
     },
     "seed": 42
   },
   "current_export_script_sha256": "d7a61bb4856e9fe9ff1119523f20f1862f94ce21fa442ed9c95f38f902969180",
-  "git_commit": "8f60808995a3507b2581ddac95491558fd4179e5",
+  "git_commit": "f8e1410d2aaebee986e4181c9d62056859ca227a",
   "versions": {
     "python": "3.15.2",
     "implementation": "CPython",
@@ -51,14 +51,14 @@
     "full_environment_lock"
   ],
   "asset_hashes": {
-    "capability.json": "093410acda70507449d47111068cb9b2bc579a6fadd6ccc09aca7f1203c7a369",
-    "capability.txt": "4473536751d0408a211f4bde14eb746241369492c82a8c872df504eac33f2fb3",
-    "family_asyncrat_xworm.json": "bbde811a88c75f0d13559c11ccd4023876f30c89ecc52fa391c3cdcded4177a5",
+    "capability.json": "bddf7b7746ee35b52d0291c8d9e660054baa35b494c3f4fa3e7c7568de4e828b",
+    "capability.txt": "e655ae47d4890d61f4ca5594c2485f9e6250cecb476dd70a0fef27f86f407927",
+    "family_asyncrat_xworm.json": "a29b1494ce6a461f77700ce4beb0dfb12e8c394760a7f62ca89432ad31715b77",
     "family_asyncrat_xworm.txt": "0f42a0a2dac0167ad794c42361eb6dea4ef3267abe1375007fef4a7abdaaa548",
-    "model_allowlist.json": "858e7a6f0677a355a37965f4a4d0f1c7a01d1df3179243ae40db2a5a5515d730"
+    "model_allowlist.json": "6791faa6a16dcb21174c5b34eb87188e8aa74d8ad6df6699115082b5b475cd5c"
   },
   "model_files_changed": true,
-  "gate_status": "FAIL",
+  "gate_status": "PASS",
   "gate_evidence": {
     "thresholds": {
       "stage1_min_clusters": 10,
@@ -93,11 +93,11 @@
           "ok": true
         },
         "DcRat": {
-          "rows": 1,
-          "clusters": 1,
+          "rows": 2,
+          "clusters": 2,
           "largest": 1,
-          "share": 100.0,
-          "ok": false
+          "share": 50.0,
+          "ok": true
         },
         "QuasarRAT": {
           "rows": 4,
@@ -121,13 +121,11 @@
           "ok": true
         }
       },
-      "ok": false
+      "ok": true
     },
-    "overall": false,
-    "reasons": [
-      "stage 2: AsyncRAT 110/11.0%, DcRat 1/100.0%, QuasarRAT 3/50.0%, VenomRAT 5/20.0%, XWorm 36/8.2%"
-    ],
+    "overall": true,
+    "reasons": [],
     "source": "Data/DataSet.db",
-    "computed_at": "2026-12-08T20:28:14+00:00"
+    "computed_at": "2026-12-10T20:21:21+00:00"
   }
 }
