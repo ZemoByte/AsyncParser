@@ -145,9 +145,18 @@ def load_gold_labels(data_dir: Path | None = None) -> dict[str, dict]:
     result: dict[str, dict] = {}
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        missing = {"sha256", "gold_status", "gold_family"} - set(reader.fieldnames or [])
+        fieldnames = set(reader.fieldnames or [])
+        missing = {"sha256"} - fieldnames
         if missing:
             raise RuntimeError(f"gold CSV missing columns: {sorted(missing)}")
+        if "gold_status" not in fieldnames and "gold_family" not in fieldnames:
+            # A provisional-only manifest (no human gold columns) carries no
+            # gold labels. Never treat provisional values as human gold.
+            return {}
+        if "gold_status" not in fieldnames or "gold_family" not in fieldnames:
+            raise RuntimeError(
+                "gold CSV must contain both gold_status and gold_family"
+            )
         for line_number, row in enumerate(reader, start=2):
             sha256 = str(row.get("sha256") or "").strip()
             if not sha256:
