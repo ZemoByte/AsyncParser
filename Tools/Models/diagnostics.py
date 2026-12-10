@@ -908,7 +908,8 @@ def main() -> int:
     all_data = load_all()
     gate = evaluate_gate(DATA)
     metadata = build_run_metadata()
-    report = {"header": HEADER, "gate": gate,
+    report = {"header": ("Stage 1 diagnostic" if gate["overall"] else HEADER),
+              "gate": gate,
               "feature_schema_version": FEATURE_SCHEMA_VERSION,
               "policy_features": select_structural_names("policy"),
               "d2": "not run: awaiting D2 approval", **metadata,

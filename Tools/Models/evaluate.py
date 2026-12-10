@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase 4 diagnostics: LOCO, abstention, explainability, CLR baseline, Stage 2.
 
-All outputs are DIAGNOSTIC ONLY: the dataset gate fails and the split is
+All outputs are DIAGNOSTIC ONLY: the dataset gate is checked separately and the split is
 degenerate. No model is tuned on test; LOCO trains on whole clusters.
 """
 
@@ -436,7 +436,7 @@ def main() -> int:
     model.fit(data["X"], data["y"])
     vocab = json.loads((FEATURES / "feature_names.json").read_text())
     holdout = evaluate_holdout(model, DATA, vocab["feature_names"][:vocab["vocab_size"]])
-    result = {"header": "DIAGNOSTIC ONLY — dataset gate failed",
+    result = {"header": "DIAGNOSTIC ONLY — dataset gate checked separately",
               "loco": loco, "abstention": abst, "explainability": explain,
               "stage2": stage, "clr_header": clr, "holdout": holdout}
     (FEATURES / "phase4_results.json").write_text(
