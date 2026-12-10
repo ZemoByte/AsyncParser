@@ -68,7 +68,7 @@ def iter_samples(samples_root: Path):
                       samples_root / "VenomRAT",
                       samples_root / "OtherMalwares",
                       samples_root / "Benign",
-                      samples_root / "_incoming"):
+                      samples_root / "_batch"):
         if not class_dir.is_dir():
             continue
         # AsyncRAT and Benign keep their class-output directories; all other

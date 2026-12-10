@@ -12,36 +12,37 @@ intended for research and education, not operational deployment.
 detector.**
 
 The **Stage 1 RAT-vs-benign data-composition gate passes** on the current
-**1,832-row / 1,322-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
+**1,835-row / 1,325-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
 largest 17 = 11.04%; active benign 129 / 70 / 19 = 14.7%.
 **Stage 1 PASS is a dataset-composition gate (cluster count/share), not model
 validation.** The capability model's test F1 is **.9412** (precision .9143,
-recall .9697; PR-AUC .9884, ROC-AUC .9795) on **33 test positives**. It is
+recall .9697; PR-AUC .9825, ROC-AUC .9712) on **33 test positives**. It is
 inflated by **12 near-duplicate test clusters** (12/52 by TLSH <=100; 9 with
 capability Jaccard >= 0.99). The conservative leakage-adjusted F1 is
 **.9091 on 21 positives** (drop all 12) or **.9200 on 24** (drop the 9
-Jaccard >= 0.99 rows). Coverage is limited: **459/704 benign rows abstain
-(65.2%)**; the test split covers **44/53 (83.0%)** under the CLI
-external-reference rule (27/33 positives; 6 positives and 3 negatives
+Jaccard >= 0.99 rows). Coverage is limited: **464/704 benign rows abstain
+(65.9%)**; the test split covers **45/53 (84.9%)** under the CLI
+external-reference rule (28/33 positives; 5 positives and 3 negatives
 abstain).
 
 **Stage 2 passes** on the composition gate: QuasarRAT 4/3/50%, **DcRat
-7/7/14.3%**, XWorm 49/36/8.2%, and VenomRAT 5/5/20%. DcRat is a **seven-row
-family / seven clusters / largest 1** and is not fitted as a Stage 2 model;
+10/10/10.0%**, XWorm 49/36/8.2%, and VenomRAT 5/5/20%. DcRat is a **ten-row
+family / ten clusters / largest 1** and is not fitted as a Stage 2 model;
 the added rows are `verified_other` .NET DcRat clients with independent
-MalwareBazaar and RKP evidence in distinct clusters. The overall gate is
-**PASS**, so the CLI banner is **VALIDATED — dataset gate passed; diagnostic
-model**. Clusters use TLSH distance plus a shared parsed config value (mutex,
-AES key or C2 host), with a TLSH-only fallback. The Stage 1 model was
-retrained on the resulting **348-row** split; Stage 2 remains the narrow
-AsyncRAT-vs-XWorm diagnostic plus family-neighbour rules. This is not a
-validated detector or a real-world detection claim.
+YARAify and MalwareBazaar DcRat evidence in distinct clusters. The overall
+gate is **PASS**, so the CLI banner is **VALIDATED — dataset gate passed;
+diagnostic model**. Clusters use TLSH distance plus a shared parsed config
+value (mutex, AES key or C2 host), with a TLSH-only fallback. The Stage 1
+model was retrained on the resulting **351-row** split; Stage 2 remains the
+narrow AsyncRAT-vs-XWorm diagnostic plus family-neighbour rules. This is not
+a validated detector or a real-world detection claim.
 
 Family samples are organized under `Samples/AsyncRAT`, `Samples/DcRat`,
 `Samples/XWorm`, `Samples/QuasarRAT`, `Samples/VenomRAT`, `Samples/Benign`,
 with `_incoming` and `_rejected` staging. A resumable DcRat queue targets up
-to 300 candidates; the verified pilot added five clients and quarantined
-rejects without deleting samples.
+to 300 candidates; Phase 41 processed 80 queue entries, imported three
+verified clients and quarantined 77 rejects without deleting samples. Duplicate
+cluster members were represented once to preserve the composition gate.
 
 ## Safety
 
