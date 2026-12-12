@@ -12,7 +12,9 @@ scores them with a cluster-aware LightGBM model, and exposes a read-only
 command-line classifier. It is built for research and education, not for
 operational deployment.
 
-> **Status:** dataset-composition gate **PASS** — model **NOT validated**.
+## Status
+
+> Dataset-composition gate **PASS** — model **NOT validated**.
 > The CLI banner always states this. Read the [limitations](#limitations)
 > before using any output.
 
