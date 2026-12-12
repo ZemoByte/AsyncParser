@@ -153,9 +153,13 @@ text, and `TERM=dumb` also disables colour.
 - No real-world validation. The corpus is curated, the test set has 38
   positives, and near-duplicate leakage plus limited coverage inflate the
   diagnostic result.
-- Added DcRat/QuasarRAT/VenomRAT rows have **not** been hand-checked yet;
-  manual dnSpyEx review is pending (author task). The 9-row pending list is
-  `Data/Audit/phase42i_manual_review.csv`; all check fields are blank.
+- The author hand-checked all **9/9** added rows on 2026-12-12: 3 DcRat,
+  3 QuasarRAT and 3 VenomRAT. FlareVM static evidence is recorded in
+  `Data/Audit/phase42i_flarevm_evidence.csv`.
+- One QuasarRAT row uses `Pulsar.Client` / `Pulsar.Common` naming, a
+  QuasarRAT derivative; it is recorded as a **variant note** with no label
+  change. This is static review evidence only; no dynamic validation is
+  claimed.
 - The temporal val split is degenerate (largest positive share 40.5%);
   results are diagnostic.
 
