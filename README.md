@@ -12,30 +12,37 @@ intended for research and education, not operational deployment.
 detector.**
 
 The **Stage 1 RAT-vs-benign data-composition gate passes** on the current
-**1,835-row / 1,325-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
+**1,853-row / 1,342-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
 largest 17 = 11.04%; active benign 129 / 70 / 19 = 14.7%.
 **Stage 1 PASS is a dataset-composition gate (cluster count/share), not model
-validation.** The capability model's test F1 is **.9412** (precision .9143,
-recall .9697; PR-AUC .9825, ROC-AUC .9712) on **33 test positives**. It is
-inflated by **12 near-duplicate test clusters** (12/52 by TLSH <=100; 9 with
+validation.** The capability model's test F1 is **.9474** (precision .9000,
+recall 1.0000; PR-AUC .9972, ROC-AUC .9944) on **36 test positives**. It is
+inflated by **15 near-duplicate test clusters** (15/55 by TLSH <=100; 14 with
 capability Jaccard >= 0.99). The conservative leakage-adjusted F1 is
-**.9091 on 21 positives** (drop all 12) or **.9200 on 24** (drop the 9
+**.8889 on 21 positives** (drop all 15) or **.8936 on 22** (drop the 14
 Jaccard >= 0.99 rows). Coverage is limited: **464/704 benign rows abstain
-(65.9%)**; the test split covers **45/53 (84.9%)** under the CLI
-external-reference rule (28/33 positives; 5 positives and 3 negatives
-abstain).
+(65.9%)**; the test split covers **51/56 (91.1%)** under the CLI
+external-reference rule (34/36 positives; 2 positives and 3 negatives
+abstain). The temporal split is degenerate at the 40% threshold (val largest
+positive share 44.4%) and the structural-only F1 is within 0.02 of the full
+model; the model result remains diagnostic.
 
 **Stage 2 passes** on the composition gate: QuasarRAT 4/3/50%, **DcRat
-10/10/10.0%**, XWorm 49/36/8.2%, and VenomRAT 5/5/20%. DcRat is a **ten-row
-family / ten clusters / largest 1** and is not fitted as a Stage 2 model;
-the added rows are `verified_other` .NET DcRat clients with independent
-YARAify and MalwareBazaar DcRat evidence in distinct clusters. The overall
-gate is **PASS**, so the CLI banner is **VALIDATED — dataset gate passed;
-diagnostic model**. Clusters use TLSH distance plus a shared parsed config
-value (mutex, AES key or C2 host), with a TLSH-only fallback. The Stage 1
-model was retrained on the resulting **351-row** split; Stage 2 remains the
-narrow AsyncRAT-vs-XWorm diagnostic plus family-neighbour rules. This is not
-a validated detector or a real-world detection claim.
+10/10/10.0%**, XWorm 49/36/8.2%, and **VenomRAT 23/22/8.7%**. DcRat and
+VenomRAT are not fitted as Stage 2 models; the added rows are
+`verified_other` .NET clients with independent family-level evidence in
+distinct clusters. The overall gate is **PASS**, so the CLI banner is
+**VALIDATED — dataset gate passed; diagnostic model**. Clusters use TLSH
+distance plus a shared parsed config value (mutex, AES key or C2 host), with a
+TLSH-only fallback. The Stage 1 model was retrained on the resulting
+**369-row** split; Stage 2 remains the narrow AsyncRAT-vs-XWorm diagnostic
+plus family-neighbour rules. Phase 42B pruned the capability model to
+**263 features** (274 with structural features) with bit-identical test
+predictions and unchanged metrics. Phase 42C replaces the four separate .NET
+metadata carvers with one metadata pass (exact parity on 1,559 carved
+samples) and retires ImportTable from the active pipeline; the ImportTable
+module remains as an archived fallback and every tool remains. This is not a
+validated detector or a real-world detection claim.
 
 Family samples are organized under `Samples/AsyncRAT`, `Samples/DcRat`,
 `Samples/XWorm`, `Samples/QuasarRAT`, `Samples/VenomRAT`, `Samples/Benign`,

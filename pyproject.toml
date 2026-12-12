@@ -33,3 +33,14 @@ exclude = ["Tools.ObfuscatorRepos*", "Tools.*.tests*"]
 
 [tool.setuptools.package-data]
 "Tools.Models" = ["assets/*.json", "assets/*.txt"]
+
+[tool.coverage.run]
+source = ["Tools"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+  "if __name__ == .__main__.:",
+]

@@ -40,12 +40,13 @@ LEDGER = ROOT / "Tools" / "MBDownloader" / "samples.db"
 DIE_WRAPPER = Path.home() / ".local" / "opt" / "asyncparser-die" / "diec"
 LOG_DIR = DATA / "Pipeline" / "logs"
 LOCK_DIR = DATA / "Pipeline" / "locks"
-CARVERS = ("TypeRef", "MemberRef", "AssemblyRef", "ImplMap", "ImportTable")
+CARVERS = ("TypeRef", "MemberRef", "AssemblyRef", "ImplMap")
+METADATA_MODULE = "Tools.Metadata.metadata_pass"
 VOTERS = ("own_yara", "elastic", "malpedia", "malwarebazaar", "yaraify",
           "detect_it_easy")
 NETWORK_STAGES = ("yaraify",)
-FROZEN_DB_SHA256 = "7d78977184d537c658f2ad5a55ccaee3b703bf2871f2b81d94dad8c99234c260"
-FROZEN_SPLIT_COUNT = 351
+FROZEN_DB_SHA256 = "9331a9df68948fbd0b89fc92f4027b04b6065d1ef7c3e4a8c576afa4b8ef3a03"
+FROZEN_SPLIT_COUNT = 369
 FROZEN_GOLD_ROWS = 30
 FREEZE_REQUIRED = (
     DATA / "DataSet.db",
@@ -66,6 +67,12 @@ CODE = {
     "labeler": [ROOT / "Tools" / "Labeling" / "labeler.py",
                 ROOT / "Tools" / "_label_common.py", *_CACHE_HELPERS],
     "carver": [ROOT / "Tools" / "_carver_common.py", *_CACHE_HELPERS],
+    "metadata": [ROOT / "Tools" / "Metadata" / "metadata_pass.py",
+                 ROOT / "Tools" / "TypeRef" / "type_ref.py",
+                 ROOT / "Tools" / "MemberRef" / "member_ref.py",
+                 ROOT / "Tools" / "AssemblyRef" / "assembly_ref.py",
+                 ROOT / "Tools" / "ImplMap" / "impl_map.py",
+                 ROOT / "Tools" / "_carver_common.py", *_CACHE_HELPERS],
     "structure": [ROOT / "Tools" / "Structure" / "structure.py",
                   ROOT / "Tools" / "_carver_common.py", *_CACHE_HELPERS],
     "voter": [ROOT / "Tools" / "_voter_common.py",
@@ -106,6 +113,7 @@ VOTER_MODULES = {
 }
 STAGE_MODULES = {
     "labeler": "Tools.Labeling.labeler",
+    "metadata": METADATA_MODULE,
     "structure": "Tools.Structure.structure",
     "aggregator": "Tools.Aggregator.aggregator",
     "audit": "Tools.Audit.reference_only",
@@ -151,7 +159,7 @@ def _voter_stage(kind: str) -> dict:
             "inputs": [kind], "upstream": ["labeler"]}
 
 
-def stages() -> list[dict]:
+def stages(legacy_carvers: bool = False) -> list[dict]:
     result = [{
         "name": "labeler", "wave": 1,
         "cmd": [sys.executable, "-m", STAGE_MODULES["labeler"],
@@ -160,17 +168,31 @@ def stages() -> list[dict]:
         "versions": [LABEL_SCHEMA_VERSION], "inputs": ["samples", "sources"],
         "code": CODE["labeler"], "upstream": [],
     }]
-    for kind in CARVERS:
+    carver_upstream = []
+    if legacy_carvers:
+        for kind in CARVERS:
+            result.append({
+                "name": f"carver_{kind.lower()}", "wave": 1,
+                "cmd": [sys.executable, "-m", CARVER_MODULES[kind],
+                        "--reuse"],
+                "outputs": [DATA / cls / kind / ".done"
+                            for cls in ("AsyncRAT", "OtherMalwares", "Benign")],
+                "versions": [CARVER_SCHEMA_VERSION], "inputs": ["samples"],
+                "code": CODE["carver"] + [ROOT / "Tools" / kind / f"{_snake(kind)}.py"],
+                "upstream": [],
+            })
+            carver_upstream.append(f"carver_{kind.lower()}")
+    else:
         result.append({
-            "name": f"carver_{kind.lower()}", "wave": 1,
-            "cmd": [sys.executable, "-m", CARVER_MODULES[kind],
-                    "--reuse"],
+            "name": "metadata", "wave": 1,
+            "cmd": [sys.executable, "-m", METADATA_MODULE, "--reuse"],
             "outputs": [DATA / cls / kind / ".done"
-                        for cls in ("AsyncRAT", "OtherMalwares", "Benign")],
+                        for cls in ("AsyncRAT", "OtherMalwares", "Benign")
+                        for kind in CARVERS],
             "versions": [CARVER_SCHEMA_VERSION], "inputs": ["samples"],
-            "code": CODE["carver"] + [ROOT / "Tools" / kind / f"{_snake(kind)}.py"],
-            "upstream": [],
+            "code": CODE["metadata"], "upstream": [],
         })
+        carver_upstream.append("metadata")
     result.append({
         "name": "structure", "wave": 1,
         "cmd": [sys.executable, "-m", STAGE_MODULES["structure"],
@@ -201,9 +223,7 @@ def stages() -> list[dict]:
          "outputs": [DATA / "DataSet.db"],
          "versions": [], "inputs": [],
          "code": CODE["importer"], "always_run": True,
-         "upstream": ["clusterer", "carver_typeref", "carver_memberref",
-                      "carver_assemblyref", "carver_implmap",
-                      "carver_importtable", "structure", "aggregator"]},
+         "upstream": ["clusterer", *carver_upstream, "structure", "aggregator"]},
         {"name": "split", "wave": 7,
          "cmd": [sys.executable, "-m", STAGE_MODULES["split"]],
          "outputs": [DATA / "Splits" / ".done"],
@@ -219,10 +239,7 @@ def stages() -> list[dict]:
          "outputs": [DATA / "Features" / "metadata.json"],
          "versions": [FEATURE_SCHEMA_VERSION], "inputs": [],
          "code": CODE["matrix"], "upstream": ["split", "structure",
-                                              "carver_typeref", "carver_memberref",
-                                              "carver_assemblyref",
-                                              "carver_implmap",
-                                              "carver_importtable"]},
+                                              *carver_upstream]},
         {"name": "baseline", "wave": 10,
          "cmd": [sys.executable, "-m", STAGE_MODULES["baseline"]],
          "outputs": [DATA / "Features" / "baseline_results.json"],
@@ -300,6 +317,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--verify-only", action="store_true",
                         help="alias for --freeze")
     parser.add_argument("--die", default=str(DIE_WRAPPER))
+    parser.add_argument("--legacy-carvers", action="store_true",
+                        help="use the four separate carvers instead of the single metadata pass")
     return parser
 
 
@@ -383,7 +402,7 @@ def main() -> int:
     if args.freeze or args.verify_only:
         return freeze_check()
 
-    all_stages = stages()
+    all_stages = stages(args.legacy_carvers)
     names = [stage["name"] for stage in all_stages]
     if args.start and args.start not in names:
         parser.error(f"unknown stage {args.start}")

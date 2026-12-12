@@ -36,14 +36,7 @@ def _type_name(row) -> str:
     return ""
 
 
-def carve(path: Path, data: bytes | None = None) -> dict:
-    pe, error = parse_dnfile(path, data)
-    if error is not None:
-        if data is None:
-            digest = sha256_file(path)
-            sys.stderr.write(f"WARNING: {KIND} parse failed for {path} "
-                             f"({digest}): {error}\n")
-        return carve_result(error=error)
+def carve_pe(pe) -> dict:
     if pe.net is None or pe.net.mdtables is None:
         return carve_result()
     if table_too_large(getattr(pe.net.mdtables, "MemberRef", None)):
@@ -58,6 +51,17 @@ def carve(path: Path, data: bytes | None = None) -> dict:
         if type_name and member_name:
             values.add(f"{type_name}::{member_name}")
     return carve_result(values)
+
+
+def carve(path: Path, data: bytes | None = None) -> dict:
+    pe, error = parse_dnfile(path, data)
+    if error is not None:
+        if data is None:
+            digest = sha256_file(path)
+            sys.stderr.write(f"WARNING: {KIND} parse failed for {path} "
+                             f"({digest}): {error}\n")
+        return carve_result(error=error)
+    return carve_pe(pe)
 
 
 def main() -> int:
