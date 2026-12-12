@@ -1,0 +1,1356 @@
+[
+ {
+  "name": "metadata_pass",
+  "path": "Tools/Metadata/metadata_pass.py",
+  "module": "Tools.Metadata.metadata_pass",
+  "stage": "metadata",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Metadata.metadata_pass",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/{class}/TypeRef/",
+   "Data/{class}/MemberRef/",
+   "Data/{class}/AssemblyRef/",
+   "Data/{class}/ImplMap/"
+  ],
+  "schema_versions": {
+   "carver": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_metadata_pass.py"
+  ]
+ },
+ {
+  "name": "aggregator",
+  "path": "Tools/Aggregator/aggregator.py",
+  "module": "Tools.Aggregator.aggregator",
+  "stage": "aggregator",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Aggregator.aggregator",
+  "inputs": [
+   "Data/Labels/",
+   "Data/Evidence/"
+  ],
+  "outputs": [
+   "Data/Aggregated/"
+  ],
+  "schema_versions": {
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_label_evidence.py",
+   "test_pipeline_cache.py",
+   "test_pipeline_network_guard.py",
+   "test_report_warning.py"
+  ]
+ },
+ {
+  "name": "assembly_ref",
+  "path": "Tools/AssemblyRef/assembly_ref.py",
+  "module": "Tools.AssemblyRef.assembly_ref",
+  "stage": "carver",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.AssemblyRef.assembly_ref",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/{class}/AssemblyRef/"
+  ],
+  "schema_versions": {
+   "carver": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_carver_errors.py",
+   "test_parse_failures.py",
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "reference_only",
+  "path": "Tools/Audit/reference_only.py",
+  "module": "Tools.Audit.reference_only",
+  "stage": "audit",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Audit.reference_only",
+  "inputs": [
+   "Data/Aggregated/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/Audit/reference_only.json"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_gold_merge.py",
+   "test_label_evidence.py",
+   "test_reference_only.py",
+   "test_split_assignments.py"
+  ]
+ },
+ {
+  "name": "clusterer",
+  "path": "Tools/Clustering/clusterer.py",
+  "module": "Tools.Clustering.clusterer",
+  "stage": "clusterer",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Clustering.clusterer",
+  "inputs": [
+   "Samples/",
+   "Data/Aggregated/"
+  ],
+  "outputs": [
+   "Data/Clusters/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_label_evidence.py",
+   "test_pipeline_cache.py",
+   "test_tlsh_scoring.py"
+  ]
+ },
+ {
+  "name": "build_matrix",
+  "path": "Tools/Features/build_matrix.py",
+  "module": "Tools.Features.build_matrix",
+  "stage": "matrix",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Features.build_matrix",
+  "inputs": [
+   "Data/DataSet.db",
+   "Data/Splits/",
+   "Data/{class}/{tool}/",
+   "Data/Structure/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Docs/vocab.json"
+  ],
+  "schema_versions": {
+   "feature": 3
+  },
+  "health_check": "import",
+  "tests": [
+   "test_diagnostics.py",
+   "test_integration_synthetic.py",
+   "test_matrix.py",
+   "test_parse_failures.py",
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "impl_map",
+  "path": "Tools/ImplMap/impl_map.py",
+  "module": "Tools.ImplMap.impl_map",
+  "stage": "carver",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.ImplMap.impl_map",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/{class}/ImplMap/"
+  ],
+  "schema_versions": {
+   "carver": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_carver_errors.py",
+   "test_parse_failures.py",
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "import_table",
+  "path": "Tools/ImportTable/import_table.py",
+  "module": "Tools.ImportTable.import_table",
+  "stage": "archived-fallback",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.ImportTable.import_table",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/{class}/ImportTable/"
+  ],
+  "schema_versions": {
+   "carver": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_carver_errors.py",
+   "test_parse_failures.py",
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "importer",
+  "path": "Tools/Importer/importer.py",
+  "module": "Tools.Importer.importer",
+  "stage": "importer",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Importer.importer",
+  "inputs": [
+   "Data/Labels/",
+   "Data/Evidence/",
+   "Data/Aggregated/",
+   "Data/Clusters/",
+   "Data/Structure/",
+   "Data/{class}/{tool}/"
+  ],
+  "outputs": [
+   "Data/DataSet.db",
+   "Data/AsyncRAT.db",
+   "Data/OtherMalwares.db",
+   "Data/Benign.db"
+  ],
+  "schema_versions": {
+   "pipeline": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_label_evidence.py",
+   "test_pipeline_cache.py",
+   "test_split_assignments.py"
+  ]
+ },
+ {
+  "name": "labeler",
+  "path": "Tools/Labeling/labeler.py",
+  "module": "Tools.Labeling.labeler",
+  "stage": "labeler",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Labeling.labeler",
+  "inputs": [
+   "Samples/",
+   "Tools/MBDownloader/samples.db"
+  ],
+  "outputs": [
+   "Data/Labels/",
+   "Data/Evidence/"
+  ],
+  "schema_versions": {
+   "label": 2,
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_benign_only.py",
+   "test_label_evidence.py",
+   "test_labeler_parser.py",
+   "test_pe.py",
+   "test_pipeline_cache.py",
+   "test_pipeline_characterization.py",
+   "test_pipeline_network_guard.py",
+   "test_pipeline_rules.py",
+   "test_reference_only.py"
+  ]
+ },
+ {
+  "name": "member_ref",
+  "path": "Tools/MemberRef/member_ref.py",
+  "module": "Tools.MemberRef.member_ref",
+  "stage": "carver",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.MemberRef.member_ref",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/{class}/MemberRef/"
+  ],
+  "schema_versions": {
+   "carver": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_carver_errors.py",
+   "test_parse_failures.py",
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "baseline",
+  "path": "Tools/Models/baseline.py",
+  "module": "Tools.Models.baseline",
+  "stage": "baseline",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.baseline",
+  "inputs": [
+   "Data/Features/",
+   "Data/DataSet.db"
+  ],
+  "outputs": [
+   "Data/Features/baseline_results.json",
+   "Data/Models/capability.joblib"
+  ],
+  "schema_versions": {
+   "feature": 3
+  },
+  "health_check": "import+assets",
+  "tests": [
+   "test_diagnostics.py",
+   "test_integration_synthetic.py",
+   "test_loco_golden.py",
+   "test_pipeline_cache.py",
+   "test_pipeline_characterization.py",
+   "test_pipeline_network_guard.py",
+   "test_split_validity.py",
+   "test_tlsh_scoring.py"
+  ]
+ },
+ {
+  "name": "run",
+  "path": "Tools/Pipeline/run.py",
+  "module": "Tools.Pipeline.run",
+  "stage": "orchestrator",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Pipeline.run",
+  "inputs": [
+   "Data/",
+   "Samples/"
+  ],
+  "outputs": [
+   "Data/Pipeline/",
+   "Data/Reports/"
+  ],
+  "schema_versions": {
+   "pipeline": 2
+  },
+  "health_check": "import+freeze",
+  "tests": [
+   "test_cli_parity.py",
+   "test_cli_smoke.py",
+   "test_diagnostics.py",
+   "test_export_model.py",
+   "test_gold_merge.py",
+   "test_label_evidence.py",
+   "test_labeler_parser.py",
+   "test_loco_golden.py",
+   "test_mb_export.py",
+   "test_pe.py",
+   "test_phase25.py",
+   "test_pipeline_cache.py",
+   "test_pipeline_characterization.py",
+   "test_pipeline_network_guard.py",
+   "test_pipeline_rules.py",
+   "test_re_similarity.py",
+   "test_reference_only.py",
+   "test_report_warning.py",
+   "test_yaraify_skip.py"
+  ]
+ },
+ {
+  "name": "dataset_report",
+  "path": "Tools/Report/dataset_report.py",
+  "module": "Tools.Report.dataset_report",
+  "stage": "report",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Report.dataset_report",
+  "inputs": [
+   "Data/DataSet.db"
+  ],
+  "outputs": [
+   "Data/Reports/dataset_report.md"
+  ],
+  "schema_versions": {
+   "pipeline": 2
+  },
+  "health_check": "import+assets",
+  "tests": [
+   "test_report_warning.py"
+  ]
+ },
+ {
+  "name": "split",
+  "path": "Tools/Splits/split.py",
+  "module": "Tools.Splits.split",
+  "stage": "split",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Splits.split",
+  "inputs": [
+   "Data/DataSet.db"
+  ],
+  "outputs": [
+   "Data/Splits/"
+  ],
+  "schema_versions": {
+   "split": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_cross_family.py",
+   "test_diagnostics.py",
+   "test_integration_synthetic.py",
+   "test_loco_golden.py",
+   "test_matrix.py",
+   "test_phase4.py",
+   "test_pipeline_cache.py",
+   "test_pipeline_network_guard.py",
+   "test_split_assignments.py",
+   "test_split_rebalance.py",
+   "test_split_validity.py",
+   "test_tlsh_scoring.py"
+  ]
+ },
+ {
+  "name": "structure",
+  "path": "Tools/Structure/structure.py",
+  "module": "Tools.Structure.structure",
+  "stage": "structure",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Structure.structure",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/Structure/"
+  ],
+  "schema_versions": {
+   "structure": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_diagnostics.py",
+   "test_integration_synthetic.py",
+   "test_loco_golden.py",
+   "test_matrix.py",
+   "test_parse_failures.py",
+   "test_phase25.py",
+   "test_predict.py"
+  ]
+ },
+ {
+  "name": "type_ref",
+  "path": "Tools/TypeRef/type_ref.py",
+  "module": "Tools.TypeRef.type_ref",
+  "stage": "carver",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.TypeRef.type_ref",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/{class}/TypeRef/"
+  ],
+  "schema_versions": {
+   "carver": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_carver_errors.py",
+   "test_parse_failures.py",
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "die_voter",
+  "path": "Tools/Voters/DIE/die_voter.py",
+  "module": "Tools.Voters.DIE.die_voter",
+  "stage": "voter",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Voters.DIE.die_voter",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/Evidence/"
+  ],
+  "schema_versions": {
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_die_parse.py",
+   "test_die_workers.py"
+  ]
+ },
+ {
+  "name": "elastic_voter",
+  "path": "Tools/Voters/Elastic/elastic_voter.py",
+  "module": "Tools.Voters.Elastic.elastic_voter",
+  "stage": "voter",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Voters.Elastic.elastic_voter",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/",
+   "Reference/Elastic/"
+  ],
+  "outputs": [
+   "Data/Evidence/"
+  ],
+  "schema_versions": {
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_label_evidence.py"
+  ]
+ },
+ {
+  "name": "malpedia_voter",
+  "path": "Tools/Voters/Malpedia/malpedia_voter.py",
+  "module": "Tools.Voters.Malpedia.malpedia_voter",
+  "stage": "voter",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Voters.Malpedia.malpedia_voter",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/",
+   "Reference/Malpedia/"
+  ],
+  "outputs": [
+   "Data/Evidence/"
+  ],
+  "schema_versions": {
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": []
+ },
+ {
+  "name": "mb_voter",
+  "path": "Tools/Voters/MalwareBazaar/mb_voter.py",
+  "module": "Tools.Voters.MalwareBazaar.mb_voter",
+  "stage": "voter",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Voters.MalwareBazaar.mb_voter",
+  "inputs": [
+   "Tools/MBDownloader/samples.db"
+  ],
+  "outputs": [
+   "Data/Evidence/"
+  ],
+  "schema_versions": {
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_label_evidence.py"
+  ]
+ },
+ {
+  "name": "own_yara",
+  "path": "Tools/Voters/OwnYara/own_yara.py",
+  "module": "Tools.Voters.OwnYara.own_yara",
+  "stage": "voter",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Voters.OwnYara.own_yara",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/Evidence/"
+  ],
+  "schema_versions": {
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_gold_scorer.py",
+   "test_label_evidence.py",
+   "test_label_quality.py",
+   "test_own_yara.py",
+   "test_pipeline_rules.py"
+  ]
+ },
+ {
+  "name": "yaraify_voter",
+  "path": "Tools/Voters/YARAify/yaraify_voter.py",
+  "module": "Tools.Voters.YARAify.yaraify_voter",
+  "stage": "voter",
+  "pipeline": true,
+  "entry_point": true,
+  "command": "python3 -m Tools.Voters.YARAify.yaraify_voter",
+  "inputs": [
+   "Samples/",
+   "Data/Labels/"
+  ],
+  "outputs": [
+   "Data/Evidence/"
+  ],
+  "schema_versions": {
+   "evidence": 2
+  },
+  "health_check": "import",
+  "tests": [
+   "test_family_queue.py",
+   "test_hardening.py",
+   "test_label_evidence.py",
+   "test_yaraify_skip.py",
+   "test_yaraify_voter.py"
+  ]
+ },
+ {
+  "name": "_gate",
+  "path": "Tools/_gate.py",
+  "module": "Tools._gate",
+  "stage": "shared/manual",
+  "pipeline": true,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "Data/DataSet.db"
+  ],
+  "outputs": [
+   "gate dict"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_gate.py",
+   "test_gate_characterization.py"
+  ]
+ },
+ {
+  "name": "_rules",
+  "path": "Tools/_rules.py",
+  "module": "Tools._rules",
+  "stage": "shared/manual",
+  "pipeline": true,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "Reference/"
+  ],
+  "outputs": [
+   "resolved rule paths"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_label_evidence.py",
+   "test_pipeline_rules.py",
+   "test_yaraify_voter.py"
+  ]
+ },
+ {
+  "name": "_versions",
+  "path": "Tools/_versions.py",
+  "module": "Tools._versions",
+  "stage": "shared/manual",
+  "pipeline": true,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "shared"
+  ],
+  "outputs": [
+   "schema version constants"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_pipeline_cache.py"
+  ]
+ },
+ {
+  "name": "cli_parity",
+  "path": "Tools/Audit/cli_parity.py",
+  "module": "Tools.Audit.cli_parity",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Audit.cli_parity",
+  "inputs": [
+   "Data/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Audit/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_cli_parity.py"
+  ]
+ },
+ {
+  "name": "cross_family",
+  "path": "Tools/Audit/cross_family.py",
+  "module": "Tools.Audit.cross_family",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Audit.cross_family",
+  "inputs": [
+   "Data/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Audit/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_cross_family.py"
+  ]
+ },
+ {
+  "name": "error_analysis",
+  "path": "Tools/Audit/error_analysis.py",
+  "module": "Tools.Audit.error_analysis",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Audit.error_analysis",
+  "inputs": [
+   "Data/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Audit/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": []
+ },
+ {
+  "name": "label_quality",
+  "path": "Tools/Audit/label_quality.py",
+  "module": "Tools.Audit.label_quality",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Audit.label_quality",
+  "inputs": [
+   "Data/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Audit/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_label_quality.py"
+  ]
+ },
+ {
+  "name": "safety_audit",
+  "path": "Tools/Audit/safety_audit.py",
+  "module": "Tools.Audit.safety_audit",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Audit.safety_audit",
+  "inputs": [
+   "Data/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Audit/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": [
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "score_gold",
+  "path": "Tools/Audit/score_gold.py",
+  "module": "Tools.Audit.score_gold",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Audit.score_gold",
+  "inputs": [
+   "Data/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Audit/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_gold_scorer.py"
+  ]
+ },
+ {
+  "name": "collect",
+  "path": "Tools/BenignCollect/collect.py",
+  "module": "Tools.BenignCollect.collect",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.BenignCollect.collect",
+  "inputs": [
+   "Data/BenignSources.csv"
+  ],
+  "outputs": [
+   "Samples/Benign/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_benign_collect.py",
+   "test_hardening.py",
+   "test_label_evidence.py",
+   "test_partition.py",
+   "test_pipeline_cache.py",
+   "test_pipeline_network_guard.py",
+   "test_review_sheet.py"
+  ]
+ },
+ {
+  "name": "il_features",
+  "path": "Tools/Features/il_features.py",
+  "module": "Tools.Features.il_features",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Features.il_features",
+  "inputs": [
+   "Samples/",
+   "Data/Features/"
+  ],
+  "outputs": [
+   "Data/Features/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_re_similarity.py"
+  ]
+ },
+ {
+  "name": "build_gold_set",
+  "path": "Tools/Gold/build_gold_set.py",
+  "module": "Tools.Gold.build_gold_set",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Gold.build_gold_set",
+  "inputs": [
+   "Data/DataSet.db",
+   "Data/Clusters/"
+  ],
+  "outputs": [
+   "Data/Gold/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": []
+ },
+ {
+  "name": "merge_gold_review",
+  "path": "Tools/Gold/merge_gold_review.py",
+  "module": "Tools.Gold.merge_gold_review",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Gold.merge_gold_review",
+  "inputs": [
+   "Data/DataSet.db",
+   "Data/Clusters/"
+  ],
+  "outputs": [
+   "Data/Gold/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_gold_merge.py"
+  ]
+ },
+ {
+  "name": "review_sheet",
+  "path": "Tools/Gold/review_sheet.py",
+  "module": "Tools.Gold.review_sheet",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Gold.review_sheet",
+  "inputs": [
+   "Data/DataSet.db",
+   "Data/Clusters/"
+  ],
+  "outputs": [
+   "Data/Gold/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_review_sheet.py"
+  ]
+ },
+ {
+  "name": "mb_downloader",
+  "path": "Tools/MBDownloader/mb_downloader.py",
+  "module": "Tools.MBDownloader.mb_downloader",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.MBDownloader.mb_downloader",
+  "inputs": [
+   "queue CSV"
+  ],
+  "outputs": [
+   "Samples/_incoming/",
+   "Tools/MBDownloader/samples.db"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_family_queue.py",
+   "test_hardening.py",
+   "test_mb_export.py",
+   "test_mb_tag_mode.py"
+  ]
+ },
+ {
+  "name": "benchmark",
+  "path": "Tools/Models/benchmark.py",
+  "module": "Tools.Models.benchmark",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.benchmark",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": []
+ },
+ {
+  "name": "diagnostics",
+  "path": "Tools/Models/diagnostics.py",
+  "module": "Tools.Models.diagnostics",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.diagnostics",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": [
+   "test_diagnostics.py",
+   "test_loco_golden.py",
+   "test_pathb.py"
+  ]
+ },
+ {
+  "name": "e1_ablation",
+  "path": "Tools/Models/e1_ablation.py",
+  "module": "Tools.Models.e1_ablation",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.e1_ablation",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": []
+ },
+ {
+  "name": "evaluate",
+  "path": "Tools/Models/evaluate.py",
+  "module": "Tools.Models.evaluate",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.evaluate",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": [
+   "test_cli_formatting.py",
+   "test_gate.py",
+   "test_gate_characterization.py",
+   "test_loco_golden.py",
+   "test_phase25.py",
+   "test_phase4.py",
+   "test_predict.py",
+   "test_predict_hardening.py",
+   "test_yaraify_voter.py"
+  ]
+ },
+ {
+  "name": "export_model",
+  "path": "Tools/Models/export_model.py",
+  "module": "Tools.Models.export_model",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.export_model",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": [
+   "test_export_model.py"
+  ]
+ },
+ {
+  "name": "pathb",
+  "path": "Tools/Models/pathb.py",
+  "module": "Tools.Models.pathb",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.pathb",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": [
+   "test_pathb.py"
+  ]
+ },
+ {
+  "name": "predict",
+  "path": "Tools/Models/predict.py",
+  "module": "Tools.Models.predict",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.predict",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": [
+   "test_cli_formatting.py",
+   "test_cli_parity.py",
+   "test_cli_smoke.py",
+   "test_diagnostics.py",
+   "test_export_model.py",
+   "test_integration_synthetic.py",
+   "test_loco_golden.py",
+   "test_parse_failures.py",
+   "test_phase25.py",
+   "test_predict.py",
+   "test_predict_hardening.py"
+  ]
+ },
+ {
+  "name": "validate_assets",
+  "path": "Tools/Models/validate_assets.py",
+  "module": "Tools.Models.validate_assets",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Models.validate_assets",
+  "inputs": [
+   "Data/Features/",
+   "Tools/Models/assets/"
+  ],
+  "outputs": [
+   "Data/Features/",
+   "Data/Reports/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import+assets",
+  "tests": [
+   "test_phase25.py"
+  ]
+ },
+ {
+  "name": "reuse",
+  "path": "Tools/Pipeline/reuse.py",
+  "module": "Tools.Pipeline.reuse",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "Data/Pipeline/"
+  ],
+  "outputs": [
+   "Data/Pipeline/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_pipeline_cache.py",
+   "test_yaraify_skip.py"
+  ]
+ },
+ {
+  "name": "state",
+  "path": "Tools/Pipeline/state.py",
+  "module": "Tools.Pipeline.state",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "Data/Pipeline/"
+  ],
+  "outputs": [
+   "Data/Pipeline/"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_cli_formatting.py",
+   "test_integration_synthetic.py",
+   "test_loco_golden.py",
+   "test_pipeline_cache.py",
+   "test_pipeline_characterization.py",
+   "test_pipeline_network_guard.py"
+  ]
+ },
+ {
+  "name": "pathb_tables",
+  "path": "Tools/Report/pathb_tables.py",
+  "module": "Tools.Report.pathb_tables",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Report.pathb_tables",
+  "inputs": [
+   "Data/Features/",
+   "Data/Models/"
+  ],
+  "outputs": [
+   "Docs/figures/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_pathb.py"
+  ]
+ },
+ {
+  "name": "re_similarity",
+  "path": "Tools/Report/re_similarity.py",
+  "module": "Tools.Report.re_similarity",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": true,
+  "command": "python3 -m Tools.Report.re_similarity",
+  "inputs": [
+   "Data/Features/",
+   "Data/Models/"
+  ],
+  "outputs": [
+   "Docs/figures/",
+   "stdout"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_re_similarity.py"
+  ]
+ },
+ {
+  "name": "_carver_common",
+  "path": "Tools/_carver_common.py",
+  "module": "Tools._carver_common",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "shared"
+  ],
+  "outputs": [
+   "shared"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_pe.py"
+  ]
+ },
+ {
+  "name": "_common",
+  "path": "Tools/_common.py",
+  "module": "Tools._common",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "shared"
+  ],
+  "outputs": [
+   "shared"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_hardening.py",
+   "test_label_evidence.py",
+   "test_pe.py",
+   "test_review_sheet.py"
+  ]
+ },
+ {
+  "name": "_label_common",
+  "path": "Tools/_label_common.py",
+  "module": "Tools._label_common",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "shared"
+  ],
+  "outputs": [
+   "shared"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_label_evidence.py",
+   "test_review_sheet.py"
+  ]
+ },
+ {
+  "name": "_partition",
+  "path": "Tools/_partition.py",
+  "module": "Tools._partition",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "shared"
+  ],
+  "outputs": [
+   "shared"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_hardening.py",
+   "test_partition.py",
+   "test_partition_characterization.py"
+  ]
+ },
+ {
+  "name": "_pe",
+  "path": "Tools/_pe.py",
+  "module": "Tools._pe",
+  "stage": "manual",
+  "pipeline": false,
+  "entry_point": false,
+  "command": "",
+  "inputs": [
+   "shared"
+  ],
+  "outputs": [
+   "shared"
+  ],
+  "schema_versions": {},
+  "health_check": "import",
+  "tests": [
+   "test_benign_collect.py",
+   "test_benign_only.py",
+   "test_carver_errors.py",
+   "test_labeler_parser.py",
+   "test_mb_export.py",
+   "test_own_yara.py",
+   "test_parse_failures.py",
+   "test_pe.py",
+   "test_phase4.py",
+   "test_pipeline_network_guard.py",
+   "test_re_similarity.py",
+   "test_split_validity.py"
+  ]
+ }
+]

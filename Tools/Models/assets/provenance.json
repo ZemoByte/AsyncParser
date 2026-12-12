@@ -8,9 +8,9 @@
     "training_script": "Tools/Models/baseline.py",
     "training_script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
     "original_script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
-    "training_data_sha256": "d35ccfc1ea19e590c250331b21ed9bcc722c9e05ffaea39e35c495047615df44",
+    "training_data_sha256": "7d2b30c0f201a8a0951a6195fb9aebcdabf6e7ac0d82e3f0283389381e5357a4",
     "input_hashes": {
-      "capability_joblib": "9766a7f59e2e4b178f987b3daac238ee074f9909b298620bda6889fc8eb1368b",
+      "capability_joblib": "1de8b0d525b4c9d1a50826b6993a76393ffcb3d68203528805355c0af3c27e5a",
       "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
     },
     "threshold": 0.559,
@@ -24,13 +24,13 @@
     "training_reproducible": false,
     "original_script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
     "input_hashes": {
-      "capability_joblib": "9766a7f59e2e4b178f987b3daac238ee074f9909b298620bda6889fc8eb1368b",
+      "capability_joblib": "1de8b0d525b4c9d1a50826b6993a76393ffcb3d68203528805355c0af3c27e5a",
       "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
     },
     "seed": 42
   },
   "current_export_script_sha256": "d7a61bb4856e9fe9ff1119523f20f1862f94ce21fa442ed9c95f38f902969180",
-  "git_commit": "ed7765cdf00a1b3e25ce7f6356320b932e6fffee",
+  "git_commit": "8572724e0e810f998ac52be033188057a86c119f",
   "versions": {
     "python": "3.15.2",
     "implementation": "CPython",
@@ -51,11 +51,11 @@
     "full_environment_lock"
   ],
   "asset_hashes": {
-    "capability.json": "aa6365e984e6ecd6ebd0efdea2c00de635bd43afd5b94b90c19e33066132bf67",
-    "capability.txt": "ec92cf1b0e36240cdf0e7de582345e338f2cb96aacf5ab3cd18d2c1b9ede8984",
-    "family_asyncrat_xworm.json": "5e41f6b6b02599ef2b3c5ccb29f418c98b5305e8a30198b8e0bec48279a6e1a9",
+    "capability.json": "80a642ea2b1b842d0ae799dad14fbc69b75c6d003d53dd0a961edaf4a3673254",
+    "capability.txt": "091bb86badc11b76b4d3af881a5ed9694eaa8d1ecc3558b7933d0aadb61eefcf",
+    "family_asyncrat_xworm.json": "ebc3326f4c4c9cb1af66cf46cf1b2b99d6008307ec2ca290f9248ea093617f8b",
     "family_asyncrat_xworm.txt": "0f42a0a2dac0167ad794c42361eb6dea4ef3267abe1375007fef4a7abdaaa548",
-    "model_allowlist.json": "bcbb46009013f98d6f5f60ae8c4e3a663b16dfd0c07958a555eea2571738f7a6"
+    "model_allowlist.json": "faf7072b5ba52189199a31eb0258cc40c18ebdc243094699d9bfd0dc08cddaa1"
   },
   "model_files_changed": true,
   "gate_status": "PASS",
@@ -107,10 +107,10 @@
           "ok": true
         },
         "VenomRAT": {
-          "rows": 5,
-          "clusters": 5,
-          "largest": 1,
-          "share": 20.0,
+          "rows": 23,
+          "clusters": 22,
+          "largest": 2,
+          "share": 8.695652173913043,
           "ok": true
         },
         "XWorm": {
@@ -126,6 +126,6 @@
     "overall": true,
     "reasons": [],
     "source": "Data/DataSet.db",
-    "computed_at": "2026-12-10T23:00:12+00:00"
+    "computed_at": "2026-12-12T09:40:50+00:00"
   }
 }

@@ -457,6 +457,7 @@ def main() -> int:
     dataset_path = DATA_DIR / "DataSet.db"
     conn_dataset = sqlite3.connect(dataset_path)
     try:
+        conn_dataset.execute("PRAGMA journal_mode=WAL")
         ensure_table(conn_dataset, "dataset", dataset_columns)
         existing_splits = dict(conn_dataset.execute("SELECT sha256, split FROM dataset"))
         existing_temporal = dict(
@@ -467,6 +468,13 @@ def main() -> int:
             "AsyncRAT.db": set(), "OtherMalwares.db": set(), "Benign.db": set(),
         }
         ensure_evidence_table(conn_dataset)
+        class_rows: dict[str, list[dict]] = {
+            name: [] for name in target_shas
+        }
+        gold_shas = sorted(
+            sha256 for sha256, row in gold_labels.items()
+            if str(row.get("gold_status") or "").strip()
+        )
         for sha256, sample in samples.items():
             if sample["status"] not in {"success", "adopted"}:
                 label = {"lbl_sts": "rejected_hash_mismatch", "sug_fam": "",
@@ -517,32 +525,20 @@ def main() -> int:
 
             if target_class is None:
                 continue
-            class_path = DATA_DIR / target_class
-            conn_class = sqlite3.connect(class_path)
-            try:
-                ensure_table(conn_class, "samples", class_columns)
-                class_row = {
-                    "sha256": sha256,
-                    "tag": sample["tag"],
-                    "secondary_tag": sample["secondary_tag"],
-                    "api_tags": sample["api_tags"],
-                    "tag_rule": sample["tag_rule"],
-                    "file_type": sample["file_type"],
-                    "first_seen": sample["first_seen"],
-                    "downloaded_at": sample["downloaded_at"],
-                }
-                for tool, fields in carved.get(sha256, {}).items():
-                    for key, value in fields.items():
-                        class_row[safe_column(f"{tool}_{key}")] = value if not isinstance(value, (dict, list)) else json.dumps(value)
-                columns = list(class_columns)
-                placeholders = ",".join("?" for _ in columns)
-                conn_class.execute(
-                    f'INSERT OR REPLACE INTO samples ({",".join(columns)}) VALUES ({placeholders})',
-                    [class_row.get(column) for column in columns],
-                )
-                conn_class.commit()
-            finally:
-                conn_class.close()
+            class_row = {
+                "sha256": sha256,
+                "tag": sample["tag"],
+                "secondary_tag": sample["secondary_tag"],
+                "api_tags": sample["api_tags"],
+                "tag_rule": sample["tag_rule"],
+                "file_type": sample["file_type"],
+                "first_seen": sample["first_seen"],
+                "downloaded_at": sample["downloaded_at"],
+            }
+            for tool, fields in carved.get(sha256, {}).items():
+                for key, value in fields.items():
+                    class_row[safe_column(f"{tool}_{key}")] = value if not isinstance(value, (dict, list)) else json.dumps(value)
+            class_rows[target_class].append(class_row)
         active_shas = set(samples)
         for (sha256,) in list(conn_dataset.execute("SELECT sha256 FROM dataset")):
             if sha256 not in active_shas:
@@ -553,42 +549,33 @@ def main() -> int:
                 continue
             conn_class = sqlite3.connect(class_path)
             try:
-                exists = conn_class.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='samples'"
-                ).fetchone()
-                if exists:
-                    existing = {row[0] for row in conn_class.execute(
-                        "SELECT sha256 FROM samples")}
-                    for sha256 in existing - allowed:
-                        conn_class.execute(
-                            "DELETE FROM samples WHERE sha256 = ?", (sha256,)
-                        )
-                    conn_class.commit()
+                conn_class.execute("PRAGMA journal_mode=WAL")
+                ensure_table(conn_class, "samples", class_columns)
+                rows = class_rows[class_name]
+                if rows:
+                    columns = list(class_columns)
+                    placeholders = ",".join("?" for _ in columns)
+                    conn_class.executemany(
+                        f'INSERT OR REPLACE INTO samples ({",".join(columns)}) VALUES ({placeholders})',
+                        [[row.get(column) for column in columns] for row in rows],
+                    )
+                existing = {row[0] for row in conn_class.execute(
+                    "SELECT sha256 FROM samples")}
+                for sha256 in existing - allowed:
+                    conn_class.execute(
+                        "DELETE FROM samples WHERE sha256 = ?", (sha256,)
+                    )
+                if gold_shas:
+                    placeholders = ",".join("?" for _ in gold_shas)
+                    conn_class.execute(
+                        f"DELETE FROM samples WHERE sha256 IN ({placeholders})",
+                        gold_shas,
+                    )
+                conn_class.commit()
+                conn_class.execute("ANALYZE")
+                conn_class.commit()
             finally:
                 conn_class.close()
-        gold_shas = sorted(
-            sha256 for sha256, row in gold_labels.items()
-            if str(row.get("gold_status") or "").strip()
-        )
-        if gold_shas:
-            placeholders = ",".join("?" for _ in gold_shas)
-            for class_name in ("AsyncRAT.db", "OtherMalwares.db", "Benign.db"):
-                class_path = DATA_DIR / class_name
-                if not class_path.is_file():
-                    continue
-                conn_class = sqlite3.connect(class_path)
-                try:
-                    exists = conn_class.execute(
-                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='samples'"
-                    ).fetchone()
-                    if exists:
-                        conn_class.execute(
-                            f"DELETE FROM samples WHERE sha256 IN ({placeholders})",
-                            gold_shas,
-                        )
-                        conn_class.commit()
-                finally:
-                    conn_class.close()
         upsert_evidence(conn_dataset, evidence_rows)
         current_keys = {
             (row["sha256"], row["source"], row["source_version"])
@@ -601,6 +588,8 @@ def main() -> int:
                     "DELETE FROM label_evidence WHERE sha256=? AND source=? "
                     "AND source_version=?", row,
                 )
+        conn_dataset.commit()
+        conn_dataset.execute("ANALYZE")
         conn_dataset.commit()
     finally:
         conn_dataset.close()

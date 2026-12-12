@@ -22,7 +22,7 @@ from Tools.Splits.split import read_rows
 DEFAULT_DATA = ROOT / "Data"
 DEFAULT_OUT = ROOT / "Data" / "Features"
 DEFAULT_VOCAB = ROOT / "Docs" / "vocab.json"
-TOOLS = ("ImportTable", "TypeRef", "MemberRef", "AssemblyRef", "ImplMap")
+TOOLS = ("TypeRef", "MemberRef", "AssemblyRef", "ImplMap")
 STRUCTURAL_FEATURES = (
     "structure_type_count", "structure_method_count", "structure_typeref_count",
     "structure_memberref_count", "structure_implmap_count",
@@ -192,6 +192,8 @@ def main() -> int:
     parser.add_argument("--min-clusters", type=int, default=3)
     parser.add_argument("--feature-policy", choices=("all", "policy"),
                         default="all")
+    parser.add_argument("--feature-allowlist", type=Path, default=None,
+                        help="optional JSON list of capability feature names")
     args = parser.parse_args()
     structural_names = select_structural_names(args.feature_policy)
 
@@ -207,6 +209,17 @@ def main() -> int:
 
     train_rows = [row for row in rows if splits.get(row["sha256"]) == "train"]
     vocab, vocab_counts = build_vocab(train_rows, carved, args.min_clusters)
+    allowlist = None
+    if args.feature_allowlist is not None:
+        payload = json.loads(args.feature_allowlist.read_text(encoding="utf-8"))
+        allowlist = set(payload.get("features", payload))
+        unknown = sorted(allowlist - set(vocab))
+        if unknown:
+            raise RuntimeError(
+                f"allowlist has {len(unknown)} features not in train vocab: "
+                f"{unknown[:5]}")
+        vocab = [item for item in vocab if item in allowlist]
+        vocab_counts = {item: vocab_counts[item] for item in vocab}
     arrays = build_arrays(rows, splits, carved, structure, vocab,
                           structural_names)
 
@@ -245,6 +258,9 @@ def main() -> int:
         "seed_usage": "recorded_only_deterministic",
         "min_clusters": args.min_clusters,
         "feature_policy": args.feature_policy,
+        "feature_allowlist": (str(args.feature_allowlist)
+                              if args.feature_allowlist else None),
+        "feature_allowlist_size": len(allowlist) if allowlist is not None else None,
         "carved_samples": carved_count,
         "splits": {
             split: {
