@@ -12,30 +12,30 @@ intended for research and education, not operational deployment.
 detector.**
 
 The **Stage 1 RAT-vs-benign data-composition gate passes** on the current
-**1,853-row / 1,342-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
+**1,865-row / 1,354-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
 largest 17 = 11.04%; active benign 129 / 70 / 19 = 14.7%.
 **Stage 1 PASS is a dataset-composition gate (cluster count/share), not model
-validation.** The capability model's test F1 is **.9474** (precision .9000,
-recall 1.0000; PR-AUC .9972, ROC-AUC .9944) on **36 test positives**. It is
-inflated by **15 near-duplicate test clusters** (15/55 by TLSH <=100; 14 with
-capability Jaccard >= 0.99). The conservative leakage-adjusted F1 is
-**.8889 on 21 positives** (drop all 15) or **.8936 on 22** (drop the 14
-Jaccard >= 0.99 rows). Coverage is limited: **464/704 benign rows abstain
-(65.9%)**; the test split covers **51/56 (91.1%)** under the CLI
-external-reference rule (34/36 positives; 2 positives and 3 negatives
-abstain). The temporal split is degenerate at the 40% threshold (val largest
-positive share 44.4%) and the structural-only F1 is within 0.02 of the full
-model; the model result remains diagnostic.
+validation.** The capability model's test F1 is **.9024** at 0.5 (precision
+.8409, recall .9737; PR-AUC .9930, ROC-AUC .9855) on **38 test positives**;
+at the frozen .559 threshold F1 is **.9136**. It is inflated by **17
+near-duplicate test clusters** (17/57 by TLSH <=100; 16 with capability
+Jaccard >= 0.99). The conservative leakage-adjusted F1 is **.8511 on 21
+positives** (drop all 17) or **.8571 on 22** (drop the 16 Jaccard >= 0.99
+rows). Coverage is limited: **464/704 benign rows abstain (65.9%)**; the test
+split covers **52/58 (89.7%)** under the CLI external-reference rule (35/38
+positives; 3 positives and 3 negatives abstain). The temporal val split is
+degenerate at the 40% threshold (largest positive share 40.5%); the model
+result remains diagnostic.
 
-**Stage 2 passes** on the composition gate: QuasarRAT 4/3/50%, **DcRat
-10/10/10.0%**, XWorm 49/36/8.2%, and **VenomRAT 23/22/8.7%**. DcRat and
+**Stage 2 passes** on the composition gate: QuasarRAT 9/8/22.2%, **DcRat
+10/10/10.0%**, XWorm 56/43/7.1%, and **VenomRAT 23/22/8.7%**. DcRat and
 VenomRAT are not fitted as Stage 2 models; the added rows are
 `verified_other` .NET clients with independent family-level evidence in
 distinct clusters. The overall gate is **PASS**, so the CLI banner is
 **VALIDATED — dataset gate passed; diagnostic model**. Clusters use TLSH
 distance plus a shared parsed config value (mutex, AES key or C2 host), with a
 TLSH-only fallback. The Stage 1 model was retrained on the resulting
-**369-row** split; Stage 2 remains the narrow AsyncRAT-vs-XWorm diagnostic
+**381-row** split; Stage 2 remains the narrow AsyncRAT-vs-XWorm diagnostic
 plus family-neighbour rules. Phase 42B pruned the capability model to
 **263 features** (274 with structural features) with bit-identical test
 predictions and unchanged metrics. Phase 42C replaces the four separate .NET

@@ -8,12 +8,12 @@
   "original_script_sha256": "6598bfce845eca72666753b7cd8ae2f21172947e83c4a43e43c9bc9c7e2cc5ef",
   "current_export_script_sha256": "d7a61bb4856e9fe9ff1119523f20f1862f94ce21fa442ed9c95f38f902969180",
   "input_hashes": {
-    "capability_joblib": "1de8b0d525b4c9d1a50826b6993a76393ffcb3d68203528805355c0af3c27e5a",
+    "capability_joblib": "3c7af2231b1b00797f0a7e7b3419808d867d4996129ad59a96d008c3faca73a7",
     "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
   },
   "training_reproducible": false,
   "seed": 42,
-  "git_commit": "8572724e0e810f998ac52be033188057a86c119f",
+  "git_commit": "dc091de960e9b35b2441ef1c09099472b6a5087d",
   "export_command": "Tools/Models/export_model.py",
   "gate_status": "PASS",
   "gate_evidence": {
@@ -57,10 +57,10 @@
           "ok": true
         },
         "QuasarRAT": {
-          "rows": 4,
-          "clusters": 3,
+          "rows": 9,
+          "clusters": 8,
           "largest": 2,
-          "share": 50.0,
+          "share": 22.22222222222222,
           "ok": true
         },
         "VenomRAT": {
@@ -71,10 +71,10 @@
           "ok": true
         },
         "XWorm": {
-          "rows": 49,
-          "clusters": 36,
+          "rows": 56,
+          "clusters": 43,
           "largest": 4,
-          "share": 8.16326530612245,
+          "share": 7.142857142857143,
           "ok": true
         }
       },
@@ -83,7 +83,7 @@
     "overall": true,
     "reasons": [],
     "source": "Data/DataSet.db",
-    "computed_at": "2026-12-12T09:40:50+00:00"
+    "computed_at": "2026-12-12T10:35:39+00:00"
   },
   "schema": "family_model_v2",
   "model_type": "lightgbm-text",

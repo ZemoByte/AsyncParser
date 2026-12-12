@@ -61,6 +61,8 @@ Data/Models/
 Data/Reports/
 
 Data/*.db
+Data/*.db-wal
+Data/*.db-shm
 
 Data/_staging/
 
