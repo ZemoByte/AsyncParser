@@ -288,6 +288,17 @@ def family_eligible(reference: dict | None) -> bool:
             and reference["distance"] <= FAMILY_DISTANCE)
 
 
+def family_abstain_reason(reference: dict | None) -> str:
+    if reference is None:
+        return "no family reference available; only AsyncRAT/XWorm are modeled"
+    family = reference.get("family")
+    if family not in FAMILY_SCOPE:
+        return (f"nearest known family is {family}; "
+                "only AsyncRAT/XWorm are modeled")
+    return (f"nearest {family} reference too far "
+            f"({reference.get('distance')} > {FAMILY_DISTANCE}); abstaining")
+
+
 class NativeModel:
     def __init__(self, booster: "lgb.Booster"):
         self.booster = booster
@@ -488,11 +499,8 @@ def evaluate(path: Path, artifact: dict, family_artifact: dict | None,
         result["stage2"] = {"status": "abstain",
                             "reason": "family artifact not found"}
     elif not family_eligible(reference):
-        result["stage2"] = {
-            "status": "abstain",
-            "reason": ("nearest known family is outside AsyncRAT/XWorm; "
-                       "other families are not modeled"),
-        }
+        result["stage2"] = {"status": "abstain",
+                            "reason": family_abstain_reason(reference)}
     else:
         family_input = {**family_artifact,
                         "abstain_threshold": artifact.get(
