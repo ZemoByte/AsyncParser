@@ -26,6 +26,10 @@ def _check(name: str, ok: bool, detail: str) -> dict:
     return {"name": name, "ok": bool(ok), "detail": detail}
 
 
+def _skip(name: str, detail: str = "local data not present") -> dict:
+    return {"name": name, "ok": True, "skip": True, "detail": detail}
+
+
 def check_registry() -> dict:
     tools = load_tools()
     problems = validate_records(tools)
@@ -160,7 +164,14 @@ def check_markers() -> dict:
 def run_doctor(skip_data: bool = False) -> dict:
     checks = [check_registry(), check_assets()]
     if not skip_data:
-        checks += [check_db_freeze(), check_queue(), check_markers()]
+        if (DATA / "DataSet.db").is_file():
+            checks += [check_db_freeze(), check_queue(), check_markers()]
+        else:
+            checks += [
+                _skip("db_freeze"),
+                _skip("queue"),
+                _skip("markers"),
+            ]
     problems = [
         f"{item['name']}: {item['detail']}"
         for item in checks if not item["ok"]
@@ -181,8 +192,9 @@ def main() -> int:
         print(json.dumps(result, indent=2))
     else:
         for item in result["checks"]:
-            print(f"[{'ok' if item['ok'] else 'FAIL'}] {item['name']}: "
-                  f"{item['detail']}")
+            label = "skip" if item.get("skip") else (
+                "ok" if item["ok"] else "FAIL")
+            print(f"[{label}] {item['name']}: {item['detail']}")
         print("doctor: " + ("ok" if result["ok"] else "FAILED"))
     return 0 if result["ok"] else 1
 

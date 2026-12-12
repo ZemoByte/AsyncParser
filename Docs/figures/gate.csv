@@ -1,8 +1,8 @@
 component,rows,clusters,largest,share_pct,ok
 stage1_asyncrat,154,110,17,11.039,true
 stage1_benign,129,70,19,14.729,true
-stage2_DcRat,1,1,1,100.000,false
-stage2_QuasarRAT,4,3,2,50.000,true
-stage2_VenomRAT,5,5,1,20.000,true
-stage2_XWorm,49,36,4,8.163,true
-overall,,,,,false
+stage2_XWorm,56,43,4,7.1,true
+stage2_QuasarRAT,9,8,2,22.2,true
+stage2_VenomRAT,23,22,2,8.7,true
+stage2_DcRat,10,10,1,10.0,true
+overall,,,,,true

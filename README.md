@@ -8,48 +8,32 @@ intended for research and education, not operational deployment.
 
 ## Status
 
-**Research prototype — dataset gate PASS; diagnostic model; not a real-world
-detector.**
+**Research prototype — dataset-composition gate PASS; model NOT validated.**
 
-The **Stage 1 RAT-vs-benign data-composition gate passes** on the current
+Stage 1 (RAT vs benign) passes the **dataset-composition gate** on the current
 **1,865-row / 1,354-cluster** snapshot: AsyncRAT 154 rows / 110 clusters /
 largest 17 = 11.04%; active benign 129 / 70 / 19 = 14.7%.
-**Stage 1 PASS is a dataset-composition gate (cluster count/share), not model
-validation.** The capability model's test F1 is **.9024** at 0.5 (precision
-.8409, recall .9737; PR-AUC .9930, ROC-AUC .9855) on **38 test positives**;
-at the frozen .559 threshold F1 is **.9136**. It is inflated by **17
-near-duplicate test clusters** (17/57 by TLSH <=100; 16 with capability
-Jaccard >= 0.99). The conservative leakage-adjusted F1 is **.8511 on 21
-positives** (drop all 17) or **.8571 on 22** (drop the 16 Jaccard >= 0.99
-rows). Coverage is limited: **464/704 benign rows abstain (65.9%)**; the test
-split covers **52/58 (89.7%)** under the CLI external-reference rule (35/38
-positives; 3 positives and 3 negatives abstain). The temporal val split is
-degenerate at the 40% threshold (largest positive share 40.5%); the model
-result remains diagnostic.
 
-**Stage 2 passes** on the composition gate: QuasarRAT 9/8/22.2%, **DcRat
-10/10/10.0%**, XWorm 56/43/7.1%, and **VenomRAT 23/22/8.7%**. DcRat and
-VenomRAT are not fitted as Stage 2 models; the added rows are
-`verified_other` .NET clients with independent family-level evidence in
-distinct clusters. The overall gate is **PASS**, so the CLI banner is
-**VALIDATED — dataset gate passed; diagnostic model**. Clusters use TLSH
-distance plus a shared parsed config value (mutex, AES key or C2 host), with a
-TLSH-only fallback. The Stage 1 model was retrained on the resulting
-**381-row** split; Stage 2 remains the narrow AsyncRAT-vs-XWorm diagnostic
-plus family-neighbour rules. Phase 42B pruned the capability model to
-**263 features** (274 with structural features) with bit-identical test
-predictions and unchanged metrics. Phase 42C replaces the four separate .NET
-metadata carvers with one metadata pass (exact parity on 1,559 carved
-samples) and retires ImportTable from the active pipeline; the ImportTable
-module remains as an archived fallback and every tool remains. This is not a
-validated detector or a real-world detection claim.
+Stage 2 (family composition) passes: XWorm 56 / 43 / 7.1%, QuasarRAT
+9 / 8 / 22.2%, VenomRAT 23 / 22 / 8.7%, DcRat 10 / 10 / 10.0%.
+
+These gates compare cluster counts and shares; they are **not model
+validation**. The capability model is a diagnostic research prototype. The
+CLI banner is `DATASET GATE PASSED — model NOT validated; research prototype`.
+
+The Stage 1 model uses 263 capability features (274 with structural features)
+and a cluster-disjoint **381-row** split. Clusters use TLSH distance plus a
+shared parsed config value (mutex, AES key or C2 host), with a TLSH-only
+fallback. Phase 42C replaced the four separate .NET metadata carvers with one
+metadata pass and retired ImportTable from the active pipeline; the module
+remains as an archived fallback. Phase 42E added 7 XWorm and 5 QuasarRAT
+clients in new clusters. Phase 42G deleted the deferred DcRat queue; no sample
+is executed.
 
 Family samples are organized under `Samples/AsyncRAT`, `Samples/DcRat`,
 `Samples/XWorm`, `Samples/QuasarRAT`, `Samples/VenomRAT`, `Samples/Benign`,
-with `_incoming` and `_rejected` staging. A resumable DcRat queue targets up
-to 300 candidates; Phase 41 processed 80 queue entries, imported three
-verified clients and quarantined 77 rejects without deleting samples. Duplicate
-cluster members were represented once to preserve the composition gate.
+with `_incoming` staging. Duplicate cluster members were represented once to
+preserve the composition gate.
 
 ## Safety
 
@@ -101,7 +85,7 @@ is `python3 -m Tools.Models.predict`.
 Every output begins with:
 
 ```text
-VALIDATED — dataset gate passed; diagnostic model
+DATASET GATE PASSED — model NOT validated; research prototype
 ```
 
 The banner is derived from the packaged gate evidence. A manifest that claims
@@ -115,15 +99,16 @@ Additional options: `--verbose` logs to stderr, `--fail-on` selects
 `all-abstain` (default), `any-rat` or `none`, `--max-files N` bounds a
 directory scan, `--redact-sha` shortens the SHA in human output, and
 `--allow-untrusted-models` bypasses the shipped model hash allowlist. JSON
-output carries a stable `schema_version` and additive evidence fields; default
-the default decision threshold, abstain rule and exit codes are unchanged. Stage 2 uses metadata-only
-reference digests shipped with the package and abstains when no eligible
-neighbour is available.
+output carries a stable `schema_version` and additive evidence fields; it
+reports `dataset_gate` (`PASS`/`FAIL`) and `model_validated` (always `false`)
+instead of a positive validation flag. The decision threshold, abstain rule
+and exit codes are unchanged. Stage 2 uses metadata-only reference digests
+shipped with the package and abstains when no eligible neighbour is available.
 
 Example human output:
 
 ```text
-VALIDATED — dataset gate passed; diagnostic model.
+DATASET GATE PASSED — model NOT validated; research prototype
 
 AsyncParser - static diagnostic
 File        : sample.exe
@@ -139,6 +124,40 @@ Research prototype - no operational detection claim.
 
 Set `NO_COLOR=1` to disable ANSI colour. Non-interactive output is plain
 text, and `TERM=dumb` also disables colour.
+
+## Model card
+
+- **Stage 1:** 263 capability features (274 with structural), LightGBM;
+  frozen threshold **0.559** (`0.559490936548379`); abstain below **357**
+  combined TypeRef+MemberRef references.
+- **Test result:** F1 **.9136** at 0.559 (raw **.9024** at 0.5); precision
+  .8409; recall .9737; PR-AUC **.9930**; ROC-AUC **.9855**; **38** test
+  positives.
+- **Leakage:** **17/58** test clusters have a nearest train cluster at
+  TLSH <= 100; 16 at capability Jaccard >= 0.99. Conservative F1 **.8511 on
+  21 positives** (drop all 17) or **.8571 on 22** (drop 16).
+- **Coverage:** **52/58** test rows (35/38 positives); benign abstention
+  **464/704 (65.9%)**.
+- **Stage 2:** narrow AsyncRAT-vs-XWorm diagnostic; DcRat, QuasarRAT and
+  VenomRAT are not modeled by the Stage 2 classifier.
+
+## Limitations
+
+- Stage 1 PASS is a **dataset-composition gate**, not model validation.
+- Stage 2 PASS is a **family-composition gate**, not family-classifier
+  validation.
+- DcRat, QuasarRAT and VenomRAT rows are not modeled by the Stage 2
+  classifier.
+- The Stage 2 model is the legacy AsyncRAT-vs-XWorm artifact
+  (`legacy_frozen_unverified`); it is not reproducible.
+- No real-world validation. The corpus is curated, the test set has 38
+  positives, and near-duplicate leakage plus limited coverage inflate the
+  diagnostic result.
+- Added DcRat/QuasarRAT/VenomRAT rows have **not** been hand-checked yet;
+  manual dnSpyEx review is pending (author task). The 9-row pending list is
+  `Data/Audit/phase42i_manual_review.csv`; all check fields are blank.
+- The temporal val split is degenerate (largest positive share 40.5%);
+  results are diagnostic.
 
 ## Capabilities
 
@@ -169,6 +188,19 @@ python3 -m compileall Tools
 python tests/test_cli_smoke.py
 asyncparser-detect --file /path/to/a/local/file.exe
 ```
+
+## Checks
+
+```bash
+make check        # public-safe; skips local tests/data when absent
+make check-local  # full local suite, gold scorer, freeze and gate
+```
+
+`make check` runs the public smoke test, compileall, pip check, asset
+validator, safety audit and registry doctor. It runs the local test suite only
+when `Data/DataSet.db` and `Data/Splits` are present; otherwise it prints
+`[skip] local tests/data not present`. `make check-local` always runs the full
+local checks.
 
 Use only files you are authorised to analyse. The CLI performs static parsing
 and does not execute the input.

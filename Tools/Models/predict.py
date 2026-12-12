@@ -50,7 +50,8 @@ DEFAULT_MODEL = asset_path("capability.json")
 DEFAULT_FAMILY = asset_path("family_asyncrat_xworm.json")
 BANNER = ("NOT VALIDATED — dataset gate failed; research prototype; "
           "not a detector.")
-VALIDATED_BANNER = "VALIDATED — dataset gate passed; diagnostic model"
+DATASET_GATE_BANNER = ("DATASET GATE PASSED — model NOT validated; "
+                       "research prototype")
 FAMILY_REASON = "only AsyncRAT vs XWorm is modeled; other families are not"
 FAMILY_SCOPE = ("AsyncRAT", "XWorm")
 FAMILY_DISTANCE = 100
@@ -352,7 +353,7 @@ def gate_status(artifact: dict | None) -> str:
 
 
 def banner_for(gate: str) -> str:
-    return VALIDATED_BANNER if gate == "PASS" else BANNER
+    return DATASET_GATE_BANNER if gate == "PASS" else BANNER
 
 
 def load_artifact(path: Path, allow_untrusted: bool = False) -> dict:
@@ -435,9 +436,9 @@ def evaluate(path: Path, artifact: dict, family_artifact: dict | None,
     except OSError as exc:
         raise InputError(f"read/hash failed: {exc}") from exc
     gate = gate_status(artifact)
-    result = {"validated": gate == "PASS", "gate": gate, "sha256": sha,
-              "stage1": {"status": "abstain"}, "stage2": {"status": "abstain"},
-              "abstain": None}
+    result = {"model_validated": False, "dataset_gate": gate, "gate": gate,
+              "sha256": sha, "stage1": {"status": "abstain"},
+              "stage2": {"status": "abstain"}, "abstain": None}
     try:
         X, combined, structure = extract(path, artifact, data)
     except Abstain as exc:
@@ -608,7 +609,7 @@ def resolve_exit_code(results: list[dict], fail_on: str) -> int:
 
 def _error_payload(exc: Exception, gate: str = "FAIL") -> dict:
     return {"schema_version": 1, "banner": banner_for(gate),
-            "validated": gate == "PASS", "gate": gate,
+            "model_validated": False, "dataset_gate": gate, "gate": gate,
             "sha256": None, "stage1": {"status": "error"},
             "stage2": {"status": "error"}, "abstain": None,
             "error": str(exc)}
