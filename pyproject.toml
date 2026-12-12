@@ -6,6 +6,26 @@ build-backend = "setuptools.build_meta"
 name = "asyncparser"
 version = "0.1.0"
 description = "Static capability analysis of .NET AsyncRAT client payloads"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "ZemoByte", email = "cxsqxn@proton.me" }]
+keywords = [
+  "malware-analysis",
+  "dotnet",
+  "asyncrat",
+  "static-analysis",
+  "pe-file",
+  "lightgbm",
+  "research",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+]
 requires-python = ">=3.12"
 dependencies = [
   "pyzipper",
@@ -22,6 +42,11 @@ dependencies = [
 
 [project.optional-dependencies]
 reports = ["matplotlib>=3.11"]
+
+[project.urls]
+Homepage = "https://github.com/ZemoByte/AsyncParser"
+Repository = "https://github.com/ZemoByte/AsyncParser"
+Issues = "https://github.com/ZemoByte/AsyncParser/issues"
 
 [project.scripts]
 asyncparser-detect = "Tools.Models.predict:cli"

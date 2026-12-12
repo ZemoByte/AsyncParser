@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 4 diagnostics: LOCO, abstention, explainability, CLR baseline, Stage 2.
+"""Model diagnostics: LOCO, abstention, explainability, CLR baseline, Stage 2.
 
 All outputs are DIAGNOSTIC ONLY: the dataset gate is checked separately and the split is
 degenerate. No model is tuned on test; LOCO trains on whole clusters.

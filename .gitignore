@@ -52,6 +52,7 @@ Data/**/.done
 Data/**/.*.done
 Docs/vocab.json
 
+Data/Gold/gold.csv
 Data/Gold/review_sheet.md
 Data/Gold/review/
 Data/Pipeline/

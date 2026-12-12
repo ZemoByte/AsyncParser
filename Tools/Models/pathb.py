@@ -44,7 +44,6 @@ MODEL_FAMILY = ("logistic_regression", "lightgbm", "random_forest",
 LEARNING_CLUSTER_COUNTS = (1, 2, 4, 8, 16, 32)
 
 
-# ------------------------------------------------------------------ helpers
 
 def grouped_folds(groups: np.ndarray, n_splits: int,
                   seed: int = SEED) -> list[tuple[np.ndarray, np.ndarray]]:
@@ -194,7 +193,6 @@ def weak_recall(y_score: np.ndarray, y_pred: np.ndarray,
     return rows
 
 
-# ------------------------------------------------------------- model family
 
 def make_model(name: str):
     if name == "logistic_regression":
@@ -283,7 +281,6 @@ def capability_from_db(conn: sqlite3.Connection, shas: list[str],
         shape=(len(shas), vocab))
 
 
-# ------------------------------------------------------------------- D1
 
 def d1_nested_cv(data: dict, n_outer: int = 5) -> dict:
     """Nested grouped CV: inner threshold selection, outer held-out clusters."""
@@ -340,7 +337,6 @@ def d1_held_out_test(train: dict, test: dict) -> dict:
     return result
 
 
-# ------------------------------------------------------------------- D2
 
 def d2_model_families(train: dict, test: dict) -> dict:
     """Same split, same capability features, six model families."""
@@ -369,7 +365,6 @@ def d2_model_families(train: dict, test: dict) -> dict:
     }
 
 
-# ------------------------------------------------------------------- D3
 
 def d3_learning_curve(train: dict, validation: dict, draws: int = 3) -> dict:
     """Score vs number of training clusters; evaluated on validation only.
@@ -421,7 +416,6 @@ def d3_learning_curve(train: dict, validation: dict, draws: int = 3) -> dict:
                     "never evaluated on the frozen test split"}
 
 
-# ------------------------------------------------------------------- D4
 
 def d4_calibration(train: dict, validation: dict, test: dict) -> dict:
     """Reliability curve plus a validation-only operating point at FPR<=1%."""
@@ -445,7 +439,6 @@ def d4_calibration(train: dict, validation: dict, test: dict) -> dict:
     }
 
 
-# ------------------------------------------------------------------- D5
 
 def d5_weak_labels(conn: sqlite3.Connection, manifest: dict,
                    booster: object) -> dict:
@@ -492,7 +485,6 @@ def d5_weak_labels(conn: sqlite3.Connection, manifest: dict,
     }
 
 
-# ------------------------------------------------------------------- D6
 
 def d6_robustness(conn: sqlite3.Connection, train: dict, test: dict) -> dict:
     """Obfuscated stratum, temporal ordering of positives, drift note."""
@@ -541,7 +533,6 @@ def d6_robustness(conn: sqlite3.Connection, train: dict, test: dict) -> dict:
     }
 
 
-# ------------------------------------------------------------------- D7
 
 def d7_explainability(train: dict, test: dict) -> dict:
     """Top-10 contributing references per test row with the frozen model."""
@@ -586,7 +577,6 @@ def d7_explainability(train: dict, test: dict) -> dict:
             "note": "diagnostic attribution only; no sample was executed"}
 
 
-# ------------------------------------------------------------------- D8
 
 def d8_abstention(test: dict, manifest: dict, booster: object) -> dict:
     """Coverage vs accuracy around the frozen 357-reference floor."""
@@ -612,7 +602,6 @@ def d8_abstention(test: dict, manifest: dict, booster: object) -> dict:
     }
 
 
-# ------------------------------------------------------------------- main
 
 def load_splits() -> dict[str, dict]:
     return {name: baseline.load_split(FEATURES / f"{name}.npz")

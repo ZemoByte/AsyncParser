@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixup diagnostics with a harmonized operating point and mixed LOCO.
+"""Diagnostics with a harmonized operating point and mixed LOCO.
 
 DIAGNOSTIC ONLY — the dataset gate fails and no output here is a result.
 Every threshold is fitted on train (or fold-train) only; test labels never

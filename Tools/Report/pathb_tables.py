@@ -90,7 +90,6 @@ def plot_or_csv(name: str, x: list[float], y: list[float], xlabel: str,
                      [[a, b] for a, b in zip(x, y)])
 
 
-# ------------------------------------------------------------------ F2
 
 def f2_pr_roc() -> list[Path]:
     splits = pathb.load_splits()
@@ -224,7 +223,6 @@ def f2_similarity() -> Path:
     return out
 
 
-# ------------------------------------------------------------------ F3
 
 def f3_tables(v2: dict, frozen: dict, review: dict) -> Path:
     gate = frozen["gate"]

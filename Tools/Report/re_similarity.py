@@ -101,7 +101,6 @@ def categorize(feature: str) -> str:
     return "other"
 
 
-# ------------------------------------------------------------------- data
 
 def load_primary() -> dict:
     """Frozen train+val+test rows in one consistent order."""
@@ -119,7 +118,6 @@ def load_primary() -> dict:
     }
 
 
-# --------------------------------------------------------------------- E2
 
 def precision_recall_at_k(similarity: np.ndarray, clusters: list[str],
                           ks: tuple[int, ...] = KS) -> dict:
@@ -220,7 +218,6 @@ def e2_similarity(primary: dict, cache: dict) -> dict:
     }
 
 
-# --------------------------------------------------------------------- E3
 
 def e3_projection(primary: dict) -> tuple[dict, list[list], list[list]]:
     """Cluster projection (PCA 2-D) and dendrogram order, as CSV rows."""
@@ -259,7 +256,6 @@ def e3_projection(primary: dict) -> tuple[dict, list[list], list[list]]:
             projection_rows, dendrogram_rows)
 
 
-# --------------------------------------------------------------------- E4
 
 def row_evidence(conn, sha: str) -> dict:
     """Frozen evidence for one row: config keys and voter verdicts."""
@@ -315,7 +311,6 @@ def e4_mapping(d7: dict, conn, shas: list[str]) -> dict:
     }
 
 
-# ------------------------------------------------------------------- main
 
 def main() -> int:
     global FIGURES
