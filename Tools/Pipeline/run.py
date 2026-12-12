@@ -45,8 +45,8 @@ METADATA_MODULE = "Tools.Metadata.metadata_pass"
 VOTERS = ("own_yara", "elastic", "malpedia", "malwarebazaar", "yaraify",
           "detect_it_easy")
 NETWORK_STAGES = ("yaraify",)
-FROZEN_DB_SHA256 = "9331a9df68948fbd0b89fc92f4027b04b6065d1ef7c3e4a8c576afa4b8ef3a03"
-FROZEN_SPLIT_COUNT = 369
+FROZEN_DB_SHA256 = "7173500bed80de89f7abd69c7154fee0c074cbbb73742bdbec35b7dcf8678531"
+FROZEN_SPLIT_COUNT = 381
 FROZEN_GOLD_ROWS = 30
 FREEZE_REQUIRED = (
     DATA / "DataSet.db",

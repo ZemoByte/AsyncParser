@@ -10,14 +10,14 @@
   "training_script": "Tools/Models/baseline.py",
   "training_script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
   "training_command": "python3 Tools/Models/baseline.py --save-capability Data/Models/capability.joblib",
-  "training_data_sha256": "7d2b30c0f201a8a0951a6195fb9aebcdabf6e7ac0d82e3f0283389381e5357a4",
+  "training_data_sha256": "ef598978514688a2f199815e690a82e10f5ce6fbf983d9a612c341738ec641f0",
   "input_hashes": {
-    "capability_joblib": "1de8b0d525b4c9d1a50826b6993a76393ffcb3d68203528805355c0af3c27e5a",
+    "capability_joblib": "3c7af2231b1b00797f0a7e7b3419808d867d4996129ad59a96d008c3faca73a7",
     "family_joblib": "fa10816b31d9dce59caf7f0597107b5a939ccd77d81ff04b767f7b1e4d63eaa8"
   },
   "training_reproducible": true,
   "seed": 42,
-  "git_commit": "8572724e0e810f998ac52be033188057a86c119f",
+  "git_commit": "dc091de960e9b35b2441ef1c09099472b6a5087d",
   "export_command": "Tools/Models/export_model.py",
   "gate_status": "PASS",
   "gate_evidence": {
@@ -61,10 +61,10 @@
           "ok": true
         },
         "QuasarRAT": {
-          "rows": 4,
-          "clusters": 3,
+          "rows": 9,
+          "clusters": 8,
           "largest": 2,
-          "share": 50.0,
+          "share": 22.22222222222222,
           "ok": true
         },
         "VenomRAT": {
@@ -75,10 +75,10 @@
           "ok": true
         },
         "XWorm": {
-          "rows": 49,
-          "clusters": 36,
+          "rows": 56,
+          "clusters": 43,
           "largest": 4,
-          "share": 8.16326530612245,
+          "share": 7.142857142857143,
           "ok": true
         }
       },
@@ -87,7 +87,7 @@
     "overall": true,
     "reasons": [],
     "source": "Data/DataSet.db",
-    "computed_at": "2026-12-12T09:40:50+00:00"
+    "computed_at": "2026-12-12T10:35:39+00:00"
   },
   "schema": "capability_model_v2",
   "model_type": "lightgbm-text",
@@ -362,9 +362,9 @@
   "threshold_source": "frozen Phase 5 value; not retuned",
   "abstain_threshold": 357,
   "abstain_source": "Data/Features/abstention.json",
-  "run_id": "6e4afaba6b014967bc5c40e363bea3b6",
+  "run_id": "bd042491bf444e8ebd7e8bb5d4cdab0b",
   "script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
-  "trained_at": "2026-12-12T09:39:56+00:00",
-  "training_rows": 258,
-  "positive_rows": 168
+  "trained_at": "2026-12-12T10:35:34+00:00",
+  "training_rows": 266,
+  "positive_rows": 176
 }

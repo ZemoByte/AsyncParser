@@ -1,7 +1,7 @@
 {
   "algorithm": "sha256",
   "models": {
-    "capability.txt": "091bb86badc11b76b4d3af881a5ed9694eaa8d1ecc3558b7933d0aadb61eefcf",
+    "capability.txt": "a902bfffbc5fa1c6bacdb4e48899a530189b1f2af6bfe8a2612cb152634b8892",
     "family_asyncrat_xworm.txt": "0f42a0a2dac0167ad794c42361eb6dea4ef3267abe1375007fef4a7abdaaa548"
   }
 }
