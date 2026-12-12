@@ -84,7 +84,9 @@ def check_db_freeze() -> dict:
 
 
 def check_queue() -> dict:
-    path = DATA / "Audit" / "phase41_deferred.json"
+    active = DATA / "Audit" / "phase41_deferred.json"
+    archived = DATA / "Audit" / "phase41_deferred_deleted.json"
+    path = active if active.is_file() else archived
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -92,15 +94,24 @@ def check_queue() -> dict:
     deferred = int(payload.get("deferred", 0))
     incoming = sorted((SAMPLES / "_incoming").iterdir()) if (SAMPLES / "_incoming").is_dir() else []
     batch = sorted((SAMPLES / "_batch").iterdir()) if (SAMPLES / "_batch").is_dir() else []
-    ok = (
-        payload.get("status") == "deferred_stopped"
-        and deferred == 197
-        and len([p for p in incoming if p.is_file()]) == deferred
-        and not [p for p in batch if p.is_file()]
-    )
+    incoming_files = [p for p in incoming if p.is_file()]
+    batch_files = [p for p in batch if p.is_file()]
+    if path == active:
+        ok = (
+            payload.get("status") == "deferred_stopped"
+            and deferred == 197
+            and len(incoming_files) == deferred
+            and not batch_files
+        )
+    else:
+        ok = (
+            payload.get("status") == "deleted_deferred"
+            and deferred == 0
+            and not incoming_files
+            and not batch_files
+        )
     detail = (f"status={payload.get('status')}; deferred={deferred}; "
-              f"incoming={len([p for p in incoming if p.is_file()])}; "
-              f"batch={len([p for p in batch if p.is_file()])}")
+              f"incoming={len(incoming_files)}; batch={len(batch_files)}")
     return _check("queue", ok, detail)
 
 
