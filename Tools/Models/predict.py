@@ -123,6 +123,8 @@ def configure_logging(verbose: bool) -> None:
     LOGGER.handlers[:] = [handler]
     LOGGER.setLevel(logging.INFO if verbose else logging.WARNING)
     LOGGER.propagate = False
+    logging.getLogger("dnfile").setLevel(
+        logging.INFO if verbose else logging.ERROR)
 
 
 class Abstain(Exception):
