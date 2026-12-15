@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Static single-EXE diagnostic prototype.
+"""Static single-file classifier for .NET AsyncRAT payloads.
 
-NOT VALIDATED. Reads one file, never executes or uploads it.
+Reads one file; never executes or uploads it.
 """
 
 from __future__ import annotations
@@ -48,10 +48,10 @@ def asset_path(name: str) -> Path:
 
 DEFAULT_MODEL = asset_path("capability.json")
 DEFAULT_FAMILY = asset_path("family_asyncrat_xworm.json")
-BANNER = ("NOT VALIDATED — dataset gate failed; research prototype; "
+BANNER = ("NOT VALIDATED — dataset gate failed; experimental project; "
           "not a detector.")
 DATASET_GATE_BANNER = ("DATASET GATE PASSED — model NOT validated; "
-                       "research prototype")
+                       "experimental project")
 FAMILY_REASON = "only AsyncRAT vs XWorm is modeled; other families are not"
 FAMILY_SCOPE = ("AsyncRAT", "XWorm")
 FAMILY_DISTANCE = 100
@@ -588,7 +588,7 @@ def render_text(result: dict, stream=None,
                                  "info", stream))
         lines.append(status_line("Distance", str(scope["distance"]),
                                  "info", stream))
-    lines += ["", f"Research prototype {dash} no operational detection claim."]
+    lines += ["", f"Experimental project {dash} no operational detection claim."]
     return "\n".join(lines)
 
 

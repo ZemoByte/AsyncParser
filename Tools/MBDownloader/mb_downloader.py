@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interactive MalwareBazaar sample downloader for an academic dataset."""
+"""Interactive MalwareBazaar sample downloader for a malware sample dataset."""
 
 from __future__ import annotations
 from Tools._common import ensure_column, utc_now

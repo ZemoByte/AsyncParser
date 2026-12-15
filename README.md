@@ -1,53 +1,35 @@
 # AsyncParser
 
-[![smoke](https://github.com/ZemoByte/AsyncParser/actions/workflows/smoke.yml/badge.svg)](https://github.com/ZemoByte/AsyncParser/actions/workflows/smoke.yml)
+[![CI](https://github.com/ZemoByte/AsyncParser/actions/workflows/smoke.yml/badge.svg)](https://github.com/ZemoByte/AsyncParser/actions/workflows/smoke.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Research prototype](https://img.shields.io/badge/status-research%20prototype-orange.svg)](#status)
 
-**Static, capability-based research prototype for .NET AsyncRAT client payloads.**
+Static analysis and machine learning for .NET AsyncRAT payloads.
 
-AsyncParser extracts external references from .NET metadata and PE imports,
-scores them with a cluster-aware LightGBM model, and exposes a read-only
-command-line classifier. It is built for research and education, not for
-operational deployment.
+AsyncParser reads a .NET executable, extracts external references from its
+metadata and PE imports, and scores it as RAT or benign. The repository
+contains the CLI, a LightGBM model with its capability vocabulary, the
+feature-extraction pipeline and a small AsyncRAT-vs-XWorm family diagnostic.
 
-## Status
+> **Status:** experimental project. The model has not been externally
+> validated and is not a production detector. See [Limitations](#limitations).
 
-> Dataset-composition gate **PASS** — model **NOT validated**.
-> The CLI banner always states this. Read the [limitations](#limitations)
-> before using any output.
+## Features
 
-## At a glance
-
-| | |
-|---|---|
-| **Scope** | Static analysis of .NET AsyncRAT client payloads; other families are comparison data |
-| **Stage 1** | RAT vs benign, 263 capability features, LightGBM |
-| **Stage 2** | AsyncRAT vs XWorm diagnostic only (legacy artifact, n=29) |
-| **Dataset** | 1,865 rows / 1,354 clusters / 381 cluster-disjoint splits |
-| **Test result** | F1 **.9136** at 0.559; conservative **.8511–.8571** |
-| **Runtime** | Python 3.12+, CPU-only |
-| **Safety** | Static parsing only; samples are never executed or distributed |
-
-## What it does
-
-- Extracts **external references** from .NET metadata — TypeRef, MemberRef,
-  AssemblyRef and ImplMap — plus PE imports. The model does not use a sample's
-  own type, method, field or user-string names.
-- Fits capability vocabularies on the **training split only** and counts
-  **clusters**, not files, so near-duplicates do not inflate the results.
-- Runs two stages:
-  - **Stage 1** — RAT vs benign.
-  - **Stage 2** — family diagnostic for AsyncRAT vs XWorm only.
-- Both stages may **abstain** when the input has too little readable metadata
-  or no close family reference.
-- Ships native LightGBM text models and JSON manifests; prediction does not
-  require joblib or a GPU.
+- **Static only** — parses files; never executes, loads or uploads them.
+- **Capability-based features** — TypeRef, MemberRef, AssemblyRef, ImplMap
+  and PE imports, with no use of a sample's own names or user strings.
+- **Cluster-aware evaluation** — vocabularies are fit on the training split
+  only; splits and metrics group samples by cluster, not by file.
+- **Two-stage output** — RAT vs benign, plus a narrow AsyncRAT-vs-XWorm
+  family diagnostic. Both stages can abstain.
+- **Native model assets** — LightGBM text models and JSON manifests; no
+  joblib needed at inference time.
+- **CLI and JSON** — human-readable report or machine-readable output.
 
 ## Quick start
 
-Python **3.12** is the supported runtime.
+Python 3.12 is the supported runtime.
 
 ```bash
 git clone https://github.com/ZemoByte/AsyncParser.git
@@ -58,32 +40,26 @@ python -m pip install -e .
 asyncparser-detect --file /path/to/sample.exe
 ```
 
-`python-tlsh` is source-only and needs a C++ compiler plus Python development
-headers. On Python 3.14+, `pip install -e .` may fail while building
-`yara-python`; use Python 3.12 for the full install.
+`python-tlsh` builds from source and needs a C++ compiler and Python
+development headers. On Python 3.14+, `pip install -e .` may fail while
+building `yara-python`; use Python 3.12.
 
-## Command-line interface
+## Usage
 
 ```bash
-asyncparser-detect --file suspicious.exe        # human report
-asyncparser-detect --json --file suspicious.exe # machine-readable
-asyncparser-detect --dir ./samples              # non-recursive .exe scan
-```
-
-Every run starts with:
-
-```text
-DATASET GATE PASSED — model NOT validated; research prototype
+asyncparser-detect --file sample.exe
+asyncparser-detect --json --file sample.exe
+asyncparser-detect --dir ./samples
 ```
 
 Exit codes: `0` scored, `2` abstained, `1` error. `--verbose` sends parser
-diagnostics to stderr; `--redact-sha` shortens the SHA in human output;
+diagnostics to stderr, `--redact-sha` shortens the SHA in human output, and
 `--fail-on` selects `all-abstain` (default), `any-rat` or `none`.
 
 Example:
 
 ```text
-DATASET GATE PASSED — model NOT validated; research prototype
+DATASET GATE PASSED — model NOT validated; experimental project
 
 AsyncParser · static diagnostic
 File        : sample.exe
@@ -98,111 +74,80 @@ STAGE 2 — FAMILY
 Status      : ABSTAIN
 Reason      : only AsyncRAT vs XWorm is modeled; other families are not
 
-Research prototype — no operational detection claim.
+Experimental project — no operational detection claim.
 ```
 
-## Model card
+## How it works
 
-### Stage 1 — RAT vs benign
+1. The CLI validates the input, reads it once, and extracts external
+   references from .NET metadata and PE imports.
+2. A capability vector is matched against a fixed 263-feature vocabulary.
+3. Stage 1 scores RAT vs benign with LightGBM. If the combined
+   TypeRef+MemberRef count is below 357, it abstains.
+4. Stage 2 runs only for Stage 1 RAT results. It compares the file's TLSH
+   reference against known AsyncRAT and XWorm references and abstains when
+   the nearest reference is farther than distance 100.
+
+## Evaluation
+
+Stage 1 on the held-out split (38 positives):
 
 | Metric | Value |
 |---|---|
-| Features | 263 capability features (274 with structural) |
-| Model | LightGBM, frozen threshold **0.559** |
-| Abstain rule | fewer than **357** combined TypeRef+MemberRef references |
-| F1 at 0.559 | **.9136** (raw **.9024** at 0.5) |
+| F1 at 0.559 | .9136 |
+| F1 at 0.5 | .9024 |
 | Precision / recall | .8409 / .9737 |
-| PR-AUC / ROC-AUC | **.9930** / **.9855** |
-| Test positives | 38 |
-| Leakage | 17/58 test clusters within TLSH <= 100 of train |
-| Conservative F1 | **.8511** on 21 positives (drop all 17) or **.8571** on 22 (drop 16) |
+| PR-AUC / ROC-AUC | .9930 / .9855 |
+| Leakage | 17/58 test clusters within TLSH <= 100 |
+| Conservative F1 | .8511 (21 positives) to .8571 (22 positives) |
 | Coverage | 52/58 test rows (35/38 positives) |
 | Benign abstention | 464/704 (65.9%) |
 
-### Stage 2 — family diagnostic
-
-Stage 2 is the legacy AsyncRAT-vs-XWorm artifact
-(`legacy_frozen_unverified`). It is a **diagnostic**, not a family
-classifier, and it is not fully reproducible. DcRat, QuasarRAT and VenomRAT
-are not modeled. The CLI abstains when the nearest family reference is farther
-than TLSH distance 100.
-
-### Composition gate
-
-The gate compares cluster counts and shares. It is **not** model validation.
-
-| Family | Rows | Clusters | Largest share |
-|---|---:|---:|---:|
-| AsyncRAT | 154 | 110 | 11.04% |
-| Benign | 129 | 70 | 14.7% |
-| XWorm | 56 | 43 | 7.1% |
-| VenomRAT | 23 | 22 | 8.7% |
-| DcRat | 10 | 10 | 10.0% |
-| QuasarRAT | 9 | 8 | 22.2% |
+The dataset has 1,865 labeled rows in 1,354 clusters, split into 381
+cluster-disjoint folds. The dataset validation check covers cluster counts
+and shares; it is not evidence that the model generalizes. A 30-sample label
+review set is in [`Docs/Evidence/verified_labels.csv`](Docs/Evidence/verified_labels.csv).
 
 ## Limitations
 
-- **The gate is not validation.** Dataset-composition PASS means the cluster
-  counts and shares are acceptable; it does not prove the model generalizes.
-- The corpus is curated, the test set has only 38 positives, and
-  near-duplicate leakage plus limited coverage inflate the diagnostic result.
-  The conservative F1 is **.8511–.8571**.
-- **Benign coverage is limited:** 464/704 benign files (65.9%) abstain, mostly
-  because they have fewer than 357 TypeRef+MemberRef references. Abstention
-  is not a benign call.
-- **Stage 2 is narrow and legacy.** It only distinguishes AsyncRAT from
-  XWorm, is not reproducible, and does not model DcRat, QuasarRAT or VenomRAT.
-- **Packed or obfuscated .NET may be unreadable.** If the metadata tables
-  cannot be parsed, the extractor gets zero references and Stage 1 abstains.
-- The temporal validation split is degenerate (largest positive share 40.5%).
-  Results are diagnostic.
-- No dynamic analysis, no execution, no real-world validation.
+- This is an experimental project with a small, curated corpus; the held-out
+  set has only 38 positives.
+- Benign coverage is limited: many benign files have fewer than 357
+  TypeRef+MemberRef references and abstain. Abstention is not a benign call.
+- Stage 2 is a narrow AsyncRAT-vs-XWorm diagnostic, not a general family
+  classifier. It is a frozen legacy artifact and is not fully reproducible.
+- Packed or obfuscated .NET files may have unreadable metadata and will
+  abstain.
+- No dynamic analysis is performed, and there is no real-world validation.
 
-## Evidence
-
-| Artifact | Path |
-|---|---|
-| Composition gate | [`Docs/figures/gate.csv`](Docs/figures/gate.csv) |
-| Author-confirmed label packet (30/30) | [`Docs/Evidence/GOLD_LABELING_PACKET.csv`](Docs/Evidence/GOLD_LABELING_PACKET.csv) |
-| Path B experiments | [`Docs/figures/pathb_*`](Docs/figures) |
-| Similarity experiments | [`Docs/figures/re_*`](Docs/figures) |
-
-The 9/9 manual review of added DcRat, QuasarRAT and VenomRAT rows is recorded
-in the local audit trail. The public label packet is the authoritative
-distributed evidence.
-
-## Repository layout
+## Project layout
 
 ```text
-Tools/              static analysis, features, models and pipeline
+Tools/              extraction, features, models, pipeline and CLI
 Tools/Models/       CLI and packaged model assets
-Docs/Evidence/      public label packet
-Docs/figures/       public evidence tables
-tests/              public smoke test (full local suite is not distributed)
+Docs/               evaluation tables and label review data
+tests/              public smoke test
 ```
 
-`Samples/`, `Reference/`, databases, feature matrices and the local test suite
-are intentionally not published.
+Malware samples, databases, feature matrices and the local test suite are not
+published. The public repository contains a smoke test for the CLI and model
+assets.
 
 ## Development
 
 ```bash
-make check        # public-safe checks; skips local tests when data is absent
-make check-local  # full local suite, gold scorer, freeze and gate
+make check        # public checks; skips local tests when data is absent
+make check-local  # full local suite, scorer, freeze and dataset validation
 ```
 
-The public CI runs the smoke test, asset validation, compileall, ruff critical
+CI runs the public smoke test, asset validation, compileall, ruff critical
 checks and `Tools.Registry doctor --skip-data` on Python 3.12.
 
 ## Safety
 
-- Static parsing only: samples are never executed, imported as modules or
-  built.
-- No malware samples are published in this repository.
-- Do not upload samples, credentials or sensitive metadata to public services.
-- Analyse only files you are authorised to handle.
+Use only files you are authorized to analyze. The CLI parses input statically
+and never executes, loads or uploads it.
 
 ## License
 
-[MIT](LICENSE). The license covers the code; malware samples, derived corpora
-and local research artifacts are not distributed.
+[MIT](LICENSE)

@@ -422,7 +422,7 @@ def clr_baseline(data: dict) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Phase 4 diagnostics")
+    parser = argparse.ArgumentParser(description="Model diagnostics")
     parser.add_argument("--calibrate", action="store_true")
     parser.add_argument("--loco-all", action="store_true")
     args = parser.parse_args()

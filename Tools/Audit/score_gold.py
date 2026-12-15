@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Score voter evidence against the human-filled blind gold packet.
+"""Score voter evidence against the label review packet.
 
 This is a post-labeling tool. It never writes to Data/Gold or DataSet.db and
-never treats voter evidence or the independent AI review as ground truth.
+never treats voter evidence or an independent review as ground truth.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
-DEFAULT_PACKET = ROOT / "Docs" / "Evidence" / "GOLD_LABELING_PACKET.csv"
+DEFAULT_PACKET = ROOT / "Docs" / "Evidence" / "verified_labels.csv"
 DEFAULT_EVIDENCE = ROOT / "Data" / "Evidence"
 
 POSITIVE_LABELS = {"in_scope_asyncrat_client", "in_scope_rat_client"}

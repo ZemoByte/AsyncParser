@@ -6,8 +6,8 @@
     "training_reproducible": true,
     "training_command": "python3 Tools/Models/baseline.py --save-capability Data/Models/capability.joblib",
     "training_script": "Tools/Models/baseline.py",
-    "training_script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
-    "original_script_sha256": "08ef6ea4f1e8a7827bb6a7cd9754b3961cdac574a1c49f025ceaf0a024667081",
+    "training_script_sha256": "525545815e0d5f217a782281fecc3bee5f20a87304ef85ce998f617f8c43ebeb",
+    "original_script_sha256": "525545815e0d5f217a782281fecc3bee5f20a87304ef85ce998f617f8c43ebeb",
     "training_data_sha256": "ef598978514688a2f199815e690a82e10f5ce6fbf983d9a612c341738ec641f0",
     "input_hashes": {
       "capability_joblib": "3c7af2231b1b00797f0a7e7b3419808d867d4996129ad59a96d008c3faca73a7",
@@ -15,7 +15,7 @@
     },
     "threshold": 0.559,
     "threshold_exact": 0.559490936548379,
-    "threshold_source": "frozen Phase 5 value; not retuned",
+    "threshold_source": "frozen threshold; not retuned",
     "abstain_threshold": 357,
     "seed": 42
   },
@@ -51,7 +51,7 @@
     "full_environment_lock"
   ],
   "asset_hashes": {
-    "capability.json": "535ac822e8abe0d5a06ea864c59dfbb5e4335c4a9e07bc45b60e7579b8c9aba3",
+    "capability.json": "2b596f98c7c7506d2fd5e9a51919d1278620cdf9d0672e5ebc41728259dca32b",
     "capability.txt": "a902bfffbc5fa1c6bacdb4e48899a530189b1f2af6bfe8a2612cb152634b8892",
     "family_asyncrat_xworm.json": "a2f495fa5e83c6a81ea69fc234c5e9874a791a50593d03017c1292682669d826",
     "family_asyncrat_xworm.txt": "0f42a0a2dac0167ad794c42361eb6dea4ef3267abe1375007fef4a7abdaaa548",

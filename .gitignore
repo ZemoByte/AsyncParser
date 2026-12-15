@@ -52,7 +52,7 @@ Data/**/.done
 Data/**/.*.done
 Docs/vocab.json
 
-Data/Gold/gold.csv
+Data/Gold/
 Data/Gold/review_sheet.md
 Data/Gold/review/
 Data/Pipeline/
@@ -69,7 +69,7 @@ Data/_staging/
 
 *.egg-info/
 
-# Local author/research materials (retained on disk, not published)
+# Local working files (retained on disk, not published)
 tests/*
 !tests/test_cli_smoke.py
 AGENTS.md
